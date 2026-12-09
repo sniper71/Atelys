@@ -1,4 +1,4 @@
-# Atelys 2.1
+# Atelys 2.1.1
 
 **La suite d'intervention des techniciens Windows**, en quatre volets :
 
@@ -178,6 +178,16 @@ Ni PowerShell ni Windows n'étaient disponibles dans mon environnement : **la pa
 - le fichier de réponse sur la version actuelle de Windows 11 ;
 - l'envoi d'e-mail ;
 - l'ISO Atelys Secours sur du vrai matériel.
+
+## Dépannage
+**« Impossible de charger le fichier Atelys.ps1… n'est pas signé numériquement »**
+
+Une stratégie de groupe du PC impose des scripts signés (`AllSigned`) ; c'est fréquent sur un PC professionnel. Pour le vérifier, tapez `Get-ExecutionPolicy -List` dans PowerShell. Si `MachinePolicy` ou `UserPolicy` vaut `AllSigned` :
+1. sur un PC d'entreprise, demandez d'abord l'accord du service informatique ;
+2. lancez une fois `Signer-Atelys.cmd` en administrateur : il crée un certificat de signature propre à ce PC, l'ajoute aux éditeurs approuvés et signe tous les scripts ;
+3. relancez `Atelys.cmd`.
+
+À refaire après chaque mise à jour d'Atelys : `Atelys.cmd` le signale de lui-même. Pour diffuser Atelys à d'autres techniciens, un vrai certificat de signature de code évite cette étape (voir `docs\COMMERCIALISER.md`).
 
 ## Prudence
 - Faites une image disque avant toute intervention lourde.
