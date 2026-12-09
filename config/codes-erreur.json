@@ -1,0 +1,214 @@
+{
+  "EcranBleu": {
+    "0x0000000A": {
+      "Nom": "IRQL_NOT_LESS_OR_EQUAL",
+      "Sens": "Un pilote a accédé à une zone mémoire interdite.",
+      "Piste": "Mettre à jour ou retirer le pilote récemment installé (réseau, antivirus, VPN) ; tester la mémoire."
+    },
+    "0x0000001A": {
+      "Nom": "MEMORY_MANAGEMENT",
+      "Sens": "Erreur grave de gestion de la mémoire.",
+      "Piste": "Tester la mémoire vive (outil Test de la mémoire), retirer l'overclocking, vérifier le disque."
+    },
+    "0x0000001E": {
+      "Nom": "KMODE_EXCEPTION_NOT_HANDLED",
+      "Sens": "Un pilote a provoqué une erreur non gérée.",
+      "Piste": "Identifier le pilote dans le minidump ; mettre à jour pilotes et BIOS."
+    },
+    "0x00000019": {
+      "Nom": "BAD_POOL_HEADER",
+      "Sens": "Corruption de la mémoire du noyau, souvent par un pilote ou un antivirus tiers.",
+      "Piste": "Désinstaller l'antivirus tiers, mettre à jour les pilotes, tester la RAM."
+    },
+    "0x00000024": {
+      "Nom": "NTFS_FILE_SYSTEM",
+      "Sens": "Problème du système de fichiers NTFS.",
+      "Piste": "CHKDSK /f /r et contrôle de la santé du disque."
+    },
+    "0x0000003B": {
+      "Nom": "SYSTEM_SERVICE_EXCEPTION",
+      "Sens": "Erreur dans un service système, souvent un pilote graphique ou un antivirus.",
+      "Piste": "Mettre à jour le pilote graphique, SFC/DISM, désinstaller les logiciels de sécurité tiers."
+    },
+    "0x00000050": {
+      "Nom": "PAGE_FAULT_IN_NONPAGED_AREA",
+      "Sens": "Accès à une adresse mémoire invalide : RAM, pilote ou disque.",
+      "Piste": "Tester la RAM, vérifier le disque, mettre à jour les pilotes."
+    },
+    "0x0000007B": {
+      "Nom": "INACCESSIBLE_BOOT_DEVICE",
+      "Sens": "Windows ne trouve plus son disque au démarrage.",
+      "Piste": "Vérifier le mode SATA du BIOS (AHCI/RAID/VMD), le disque et les câbles ; réparation du démarrage."
+    },
+    "0x0000007E": {
+      "Nom": "SYSTEM_THREAD_EXCEPTION_NOT_HANDLED",
+      "Sens": "Un pilote a planté pendant le démarrage ou le fonctionnement.",
+      "Piste": "Mode sans échec, puis retirer ou mettre à jour le pilote en cause."
+    },
+    "0x0000007F": {
+      "Nom": "UNEXPECTED_KERNEL_MODE_TRAP",
+      "Sens": "Erreur matérielle ou de pilote (souvent mémoire ou surchauffe).",
+      "Piste": "Tester la RAM, vérifier les températures, retirer l'overclocking."
+    },
+    "0x0000009F": {
+      "Nom": "DRIVER_POWER_STATE_FAILURE",
+      "Sens": "Un pilote gère mal la mise en veille ou le réveil.",
+      "Piste": "Mettre à jour les pilotes (réseau, graphique, chipset) ; désactiver le démarrage rapide."
+    },
+    "0x000000BE": {
+      "Nom": "ATTEMPTED_WRITE_TO_READONLY_MEMORY",
+      "Sens": "Un pilote a tenté d'écrire dans une mémoire protégée.",
+      "Piste": "Mettre à jour ou retirer le pilote récent."
+    },
+    "0x000000C2": {
+      "Nom": "BAD_POOL_CALLER",
+      "Sens": "Mauvaise utilisation de la mémoire par un pilote.",
+      "Piste": "Mettre à jour les pilotes ; désinstaller les logiciels de sécurité tiers."
+    },
+    "0x000000C5": {
+      "Nom": "DRIVER_CORRUPTED_EXPOOL",
+      "Sens": "Un pilote a corrompu la mémoire du système.",
+      "Piste": "Mettre à jour les pilotes ; tester la RAM."
+    },
+    "0x000000D1": {
+      "Nom": "DRIVER_IRQL_NOT_LESS_OR_EQUAL",
+      "Sens": "Un pilote (souvent réseau ou Wi-Fi) a accédé à une mémoire interdite.",
+      "Piste": "Mettre à jour le pilote réseau/Wi-Fi ou celui nommé dans le minidump."
+    },
+    "0x000000ED": {
+      "Nom": "UNMOUNTABLE_BOOT_VOLUME",
+      "Sens": "La partition de démarrage ne peut pas être montée.",
+      "Piste": "CHKDSK /f /r depuis les options de récupération ; vérifier le disque."
+    },
+    "0x000000EF": {
+      "Nom": "CRITICAL_PROCESS_DIED",
+      "Sens": "Un processus vital de Windows s'est arrêté.",
+      "Piste": "SFC et DISM ; vérifier le disque ; restauration du système."
+    },
+    "0x000000F4": {
+      "Nom": "CRITICAL_OBJECT_TERMINATION",
+      "Sens": "Un processus critique s'est arrêté, souvent à cause du disque.",
+      "Piste": "Vérifier la santé du disque et les câbles ; SFC/DISM."
+    },
+    "0x00000101": {
+      "Nom": "CLOCK_WATCHDOG_TIMEOUT",
+      "Sens": "Un cœur du processeur ne répond plus.",
+      "Piste": "Retirer l'overclocking, mettre à jour le BIOS, vérifier les températures."
+    },
+    "0x00000116": {
+      "Nom": "VIDEO_TDR_FAILURE",
+      "Sens": "La carte graphique ne répond plus.",
+      "Piste": "Réinstaller proprement le pilote graphique ; vérifier températures et alimentation."
+    },
+    "0x00000124": {
+      "Nom": "WHEA_UNCORRECTABLE_ERROR",
+      "Sens": "Erreur matérielle grave (processeur, mémoire, bus).",
+      "Piste": "Températures, overclocking, BIOS, test de la RAM ; souvent matériel défaillant."
+    },
+    "0x00000133": {
+      "Nom": "DPC_WATCHDOG_VIOLATION",
+      "Sens": "Un pilote (souvent de stockage ou micrologiciel de SSD) bloque le système.",
+      "Piste": "Mettre à jour le pilote du contrôleur de stockage et le micrologiciel du SSD."
+    },
+    "0x00000139": {
+      "Nom": "KERNEL_SECURITY_CHECK_FAILURE",
+      "Sens": "Corruption détectée par le noyau : pilote incompatible ou RAM.",
+      "Piste": "Mettre à jour les pilotes, SFC/DISM, test de la RAM."
+    },
+    "0x0000013A": {
+      "Nom": "KERNEL_MODE_HEAP_CORRUPTION",
+      "Sens": "Corruption de la mémoire du noyau par un pilote.",
+      "Piste": "Mettre à jour les pilotes (graphique en premier)."
+    },
+    "0x00000154": {
+      "Nom": "UNEXPECTED_STORE_EXCEPTION",
+      "Sens": "Erreur dans le gestionnaire de mémoire, souvent liée au disque.",
+      "Piste": "Vérifier la santé du disque, SFC/DISM, désinstaller l'antivirus tiers."
+    }
+  },
+  "WindowsUpdate": {
+    "0x80070005": {
+      "Sens": "Accès refusé.",
+      "Piste": "Lancer en administrateur, réinitialiser Windows Update, vérifier l'antivirus."
+    },
+    "0x80070002": {
+      "Sens": "Fichier introuvable (composants de mise à jour incohérents).",
+      "Piste": "Outil « Débloquer Windows Update »."
+    },
+    "0x8007000D": {
+      "Sens": "Données invalides : fichiers de mise à jour corrompus.",
+      "Piste": "Outil « Débloquer Windows Update », puis SFC + DISM."
+    },
+    "0x80070070": {
+      "Sens": "Espace disque insuffisant.",
+      "Piste": "Libérer de la place (nettoyage, « Qu'est-ce qui remplit le disque ? »)."
+    },
+    "0x80070643": {
+      "Sens": "Échec de l'installation (souvent .NET, ou partition de récupération trop petite pour une mise à jour de WinRE).",
+      "Piste": "Réessayer après redémarrage ; pour une mise à jour de WinRE, agrandir la partition de récupération selon la procédure Microsoft."
+    },
+    "0x80070652": {
+      "Sens": "Une autre installation est déjà en cours.",
+      "Piste": "Redémarrer puis relancer Windows Update."
+    },
+    "0x80073712": {
+      "Sens": "Magasin de composants endommagé.",
+      "Piste": "SFC + DISM (RestoreHealth)."
+    },
+    "0x800F081F": {
+      "Sens": "Fichiers sources introuvables (DISM ou .NET 3.5).",
+      "Piste": "DISM avec une source (ISO de la même version de Windows) ou réinitialiser Windows Update."
+    },
+    "0x800F0922": {
+      "Sens": "Échec lors de la configuration : partition réservée au système pleine, VPN actif ou pas de connexion aux serveurs.",
+      "Piste": "Couper le VPN, libérer de la place dans la partition système, réessayer."
+    },
+    "0x800F0831": {
+      "Sens": "Un paquet requis est manquant.",
+      "Piste": "DISM RestoreHealth, puis installation manuelle de la mise à jour depuis le catalogue Microsoft."
+    },
+    "0x80240034": {
+      "Sens": "Téléchargement de la mise à jour échoué.",
+      "Piste": "Outil « Débloquer Windows Update » ; vérifier la connexion."
+    },
+    "0x8024402C": {
+      "Sens": "Serveur de mise à jour injoignable (proxy ou DNS).",
+      "Piste": "Vérifier le proxy (netsh winhttp reset proxy) et les DNS."
+    },
+    "0x80244022": {
+      "Sens": "Service de mise à jour temporairement indisponible.",
+      "Piste": "Réessayer plus tard."
+    },
+    "0x80072EFD": {
+      "Sens": "Connexion aux serveurs impossible.",
+      "Piste": "Vérifier la connexion, l'heure du PC, le proxy et le pare-feu."
+    },
+    "0x80072EE2": {
+      "Sens": "Délai de connexion dépassé.",
+      "Piste": "Vérifier la connexion, le proxy et le pare-feu."
+    },
+    "0xC1900101": {
+      "Sens": "Mise à niveau de Windows annulée à cause d'un pilote incompatible.",
+      "Piste": "Mettre à jour les pilotes, débrancher les périphériques, retirer l'antivirus tiers, puis réessayer."
+    },
+    "0xC1900208": {
+      "Sens": "Une application incompatible bloque la mise à niveau.",
+      "Piste": "Désinstaller l'application signalée (souvent un antivirus ou un ancien utilitaire)."
+    }
+  },
+  "Peripherique": {
+    "1": "Le périphérique n'est pas configuré correctement : réinstaller le pilote.",
+    "3": "Pilote endommagé ou mémoire insuffisante : réinstaller le pilote.",
+    "10": "Le périphérique ne peut pas démarrer : mettre à jour le pilote, vérifier le branchement.",
+    "12": "Ressources insuffisantes (conflit) : désactiver un autre périphérique, mettre à jour le BIOS.",
+    "18": "Réinstaller les pilotes de ce périphérique.",
+    "19": "Configuration incomplète ou endommagée dans le registre : désinstaller puis réinstaller le périphérique.",
+    "22": "Périphérique désactivé : le réactiver dans le Gestionnaire de périphériques.",
+    "28": "Aucun pilote installé : chercher le pilote avec l'identifiant matériel.",
+    "31": "Le périphérique ne fonctionne pas correctement : mettre à jour ou réinstaller le pilote.",
+    "39": "Pilote endommagé ou manquant : désinstaller le périphérique puis réinstaller le pilote.",
+    "43": "Le périphérique a signalé un problème (souvent USB ou carte graphique) : débrancher/rebrancher, mettre à jour le pilote, tester sur un autre port.",
+    "45": "Le périphérique n'est pas branché actuellement.",
+    "52": "Signature numérique du pilote invalide : installer le pilote officiel du fabricant."
+  }
+}

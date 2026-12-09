@@ -1,0 +1,76 @@
+ATELYS — LA CLÉ DU TECHNICIEN
+==================================
+
+Une seule clé USB pour deux usages :
+  • le PC ne démarre plus  → on démarre sur la clé et on sauve tous les fichiers ;
+  • le PC fonctionne       → on lance Atelys depuis la clé (dossier Atelys).
+
+
+1. PRÉPARER LA CLÉ (une seule fois, depuis un PC Windows qui marche)
+--------------------------------------------------------------------
+Il faut une clé USB de 8 Go minimum (64 Go ou plus si vous voulez y
+enregistrer les fichiers sauvés). Son contenu actuel sera effacé.
+
+  a) Téléchargez Ventoy sur https://www.ventoy.net (version Windows),
+     décompressez-le et lancez Ventoy2Disk.exe.
+  b) Choisissez la clé. Dans « Option », laissez « Secure Boot Support »
+     coché. Cliquez sur « Install ».
+  c) La clé apparaît ensuite dans l'Explorateur sous le nom « Ventoy ».
+     Copiez-y TOUT le contenu de ce dossier :
+         Atelys-Secours.iso
+         Atelys\                    (Atelys pour Windows)
+         ventoy\ventoy.json          (démarrage automatique sur Atelys Secours)
+         LISEZ-MOI.txt
+
+La clé reste une clé normale : l'espace libre peut recevoir les fichiers
+sauvés.
+
+
+2. LE PC NE DÉMARRE PLUS : DÉMARRER SUR LA CLÉ
+----------------------------------------------
+  a) PC éteint, branchez la clé (et un disque externe si besoin de place).
+  b) Allumez et appuyez aussitôt plusieurs fois sur la touche du menu
+     de démarrage :
+         Acer, Dell, Lenovo, Toshiba : F12        HP : Échap puis F9
+         Asus : F8 ou Échap                       MSI : F11
+  c) Choisissez la clé USB dans la liste. Atelys Secours démarre seul
+     après quelques secondes.
+  d) Cliquez sur « Sauver tous mes fichiers (PC en panne) » et suivez
+     les étapes. Rien n'est jamais modifié sur le disque du PC.
+  e) À la fin, cliquez sur « Éteindre », puis retirez la clé.
+
+Écran bleu « Verification failed » ou « Security violation » ?
+  C'est le Secure Boot. La première fois, Ventoy propose
+  « Enroll key » : suivez les écrans (une seule fois par PC).
+  Sinon, désactivez temporairement « Secure Boot » dans le BIOS.
+
+Le PC demande une « clé de récupération BitLocker » ?
+  Le disque est chiffré. Atelys Secours la demandera aussi. Retrouvez-la
+  depuis un téléphone sur aka.ms/myrecoverykey (compte Microsoft du PC),
+  ou sur le papier imprimé lors de l'achat ou de l'activation.
+
+Aucun disque visible ?
+  Certains PC de bureau rangent leurs disques en mode « RAID / Intel RST ».
+  Dans le BIOS, passez le stockage en mode « AHCI » le temps du
+  sauvetage, puis remettez le réglage d'origine avant de redémarrer Windows.
+
+
+3. LE PC FONCTIONNE ENCORE
+--------------------------
+Ouvrez la clé dans l'Explorateur, dossier Atelys, et lancez Atelys.cmd. Pour un fichier effacé, ne copiez rien sur le disque
+concerné en attendant.
+
+
+4. BON À SAVOIR
+---------------
+  • Les fichiers sont rangés par compte puis par dossier
+    (Bureau, Documents, Images…). Un rapport « RAPPORT - lisez-moi.txt »
+    liste ce qui a été sauvé et ce qui n'a pas pu être lu.
+  • Si la sauvegarde est interrompue, relancez-la vers le même disque :
+    elle reprend où elle s'était arrêtée.
+  • Disque qui fait du bruit ou très lent : choisissez plutôt
+    « Mon disque est en train de lâcher », qui en fait une copie
+    prudente avant toute chose.
+  • Sur certains PC, la clé Ventoy ne peut pas recevoir de fichiers une
+    fois démarrée : Atelys Secours vous le dira, branchez alors un disque
+    externe.

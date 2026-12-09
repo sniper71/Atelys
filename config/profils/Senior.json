@@ -1,0 +1,42 @@
+{
+    "_description": "Personne âgée ou peu à l'aise : on ne change rien de visible, on sécurise et on simplifie.",
+    "Debloat": {
+        "AppxProteges": [
+            "Microsoft.WindowsStore",
+            "Microsoft.DesktopAppInstaller",
+            "Microsoft.WindowsCalculator",
+            "Microsoft.Windows.Photos",
+            "Microsoft.WindowsNotepad",
+            "Microsoft.ScreenSketch",
+            "Microsoft.Paint",
+            "Microsoft.WindowsTerminal",
+            "Microsoft.SecHealthUI",
+            "Microsoft.VCLibs*",
+            "Microsoft.UI.Xaml*",
+            "Microsoft.NET*",
+            "Microsoft.HEIFImageExtension",
+            "Microsoft.WebpImageExtension",
+            "Microsoft.HEVCVideoExtension",
+            "Microsoft.VP9VideoExtensions",
+            "Microsoft.Xbox*",
+            "Microsoft.GamingApp",
+            "Microsoft.WindowsCamera",
+            "Microsoft.WindowsAlarms",
+            "Microsoft.People",
+            "Microsoft.SkypeApp",
+            "Microsoft.BingWeather"
+        ]
+    },
+    "Taches": {
+        "Retirer": [
+            "debloat.widgets",
+            "debloat.telemetrie"
+        ],
+        "Ajouter": [
+            "opt.stockage",
+            "sec.corriger",
+            "av.pua"
+        ]
+    },
+    "PackParDefaut": "Senior"
+}

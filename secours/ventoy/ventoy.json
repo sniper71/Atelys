@@ -1,0 +1,15 @@
+{
+    "control": [
+        { "VTOY_DEFAULT_IMAGE": "/Atelys-Secours.iso" },
+        { "VTOY_MENU_TIMEOUT": "5" },
+        { "VTOY_SECONDARY_TIMEOUT": "3" },
+        { "VTOY_LINUX_REMOUNT": "1" },
+        { "VTOY_MENU_LANGUAGE": "fr_FR" }
+    ],
+    "menu_alias": [
+        {
+            "image": "/Atelys-Secours.iso",
+            "alias": "Atelys Secours — sauver les fichiers de cet ordinateur"
+        }
+    ]
+}

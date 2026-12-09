@@ -1,0 +1,22 @@
+{
+    "_lisezmoi": "Vos réglages : ils complètent ou remplacent ceux de defaut.json et ne sont jamais écrasés par une mise à jour. Mettez ici uniquement ce que vous changez.",
+    "Atelier": {
+        "Nom": "",
+        "Telephone": "",
+        "Email": "",
+        "Site": "",
+        "Logo": ""
+    },
+    "Notification": {
+        "Webhook": ""
+    },
+    "Email": {
+        "Serveur": "",
+        "Utilisateur": "",
+        "MotDePasse": "",
+        "Expediteur": ""
+    },
+    "MiseAJour": {
+        "Depot": ""
+    }
+}

@@ -1,0 +1,287 @@
+{
+    "Nom": "Réglages par défaut de Atelys (remplacé lors des mises à jour : personnalisez plutôt profil.json)",
+    "Nettoyage": {
+        "TempAgeJours": 1,
+        "ViderCorbeille": false,
+        "SupprimerVidagesMemoire": true
+    },
+    "Debloat": {
+        "Appx": [
+            "*CandyCrush*",
+            "*BubbleWitch*",
+            "*MarchofEmpires*",
+            "*HiddenCity*",
+            "*Disney*",
+            "*TikTok*",
+            "*Facebook*",
+            "*Instagram*",
+            "*Twitter*",
+            "*king.com*",
+            "*Royal Revolt*",
+            "*Asphalt*",
+            "*PicsArt*",
+            "Microsoft.BingNews",
+            "Microsoft.BingSports",
+            "Microsoft.BingFinance",
+            "Microsoft.MicrosoftSolitaireCollection",
+            "Microsoft.GetHelp",
+            "Microsoft.Getstarted",
+            "Microsoft.MixedReality.Portal",
+            "Microsoft.Microsoft3DViewer",
+            "Microsoft.People",
+            "Microsoft.SkypeApp",
+            "Microsoft.WindowsFeedbackHub",
+            "Microsoft.ZuneVideo",
+            "Clipchamp.Clipchamp",
+            "MicrosoftCorporationII.MicrosoftFamily",
+            "MicrosoftTeams",
+            "Microsoft.549981C3F5F10",
+            "AD2F1837.*",
+            "E046963F.LenovoCompanion",
+            "*McAfee*",
+            "*Norton*",
+            "*ExpressVPN*",
+            "*Booking*",
+            "*WildTangent*"
+        ],
+        "AppxProteges": [
+            "Microsoft.WindowsStore",
+            "Microsoft.DesktopAppInstaller",
+            "Microsoft.WindowsCalculator",
+            "Microsoft.Windows.Photos",
+            "Microsoft.WindowsNotepad",
+            "Microsoft.ScreenSketch",
+            "Microsoft.Paint",
+            "Microsoft.WindowsTerminal",
+            "Microsoft.SecHealthUI",
+            "Microsoft.VCLibs*",
+            "Microsoft.UI.Xaml*",
+            "Microsoft.NET*",
+            "Microsoft.HEIFImageExtension",
+            "Microsoft.WebpImageExtension",
+            "Microsoft.HEVCVideoExtension",
+            "Microsoft.VP9VideoExtensions",
+            "Microsoft.Xbox*",
+            "Microsoft.GamingApp",
+            "Microsoft.WindowsCamera",
+            "Microsoft.WindowsAlarms"
+        ],
+        "Programmes": [
+            "McAfee*",
+            "Norton*Trial*",
+            "WildTangent*",
+            "*Booking.com*",
+            "ExpressVPN*",
+            "Dropbox Promotion*",
+            "Amazon Alexa*",
+            "*Game Explorer*",
+            "HP Sure Click*Trial*"
+        ],
+        "Remarque": "Liste prudente : seulement les applications sponsorisées ou d'essai. Ajoutez ce que vous voulez retirer chez vos clients."
+    },
+    "MisesAJour": {
+        "WingetExclusions": [],
+        "InclurePilotes": false,
+        "CyclesMax": 3
+    },
+    "Outils": {
+        "KVRT": {
+            "Url": "https://devbuilds.s.kaspersky-labs.com/devbuilds/KVRT/latest/full/KVRT.exe",
+            "Fichier": "KVRT.exe",
+            "Signataire": "Kaspersky",
+            "ValiditeJours": 1
+        },
+        "AdwCleaner": {
+            "Url": "https://adwcleaner.malwarebytes.com/adwcleaner?channel=release",
+            "Fichier": "adwcleaner.exe",
+            "Signataire": "Malwarebytes",
+            "ValiditeJours": 3
+        },
+        "TestDisk": {
+            "Url": "https://www.cgsecurity.org/testdisk-7.2.win64.zip",
+            "Fichier": "testdisk.zip",
+            "Archive": true,
+            "Sha256": "",
+            "ValiditeJours": 3650,
+            "Remarque": "PhotoRec/TestDisk ne sont pas signés numériquement : renseignez Sha256 (publié sur cgsecurity.org) pour vérifier l'archive."
+        }
+    },
+    "Sauvegarde": {
+        "Destination": ""
+    },
+    "Atelier": {
+        "Nom": "",
+        "Telephone": "",
+        "Email": "",
+        "Site": "",
+        "Logo": "",
+        "MessageClient": "Merci de votre confiance. Pensez à redémarrer votre ordinateur au moins une fois par semaine.",
+        "Conseils": [
+            "Redémarrez l'ordinateur au moins une fois par semaine : les mises à jour s'installent au redémarrage.",
+            "Sauvegardez vos photos et documents sur un disque externe ou dans le cloud, au moins une fois par mois.",
+            "Méfiez-vous des appels ou messages qui vous demandent d'installer un logiciel ou de payer pour « réparer » votre PC."
+        ]
+    },
+    "Notification": {
+        "Webhook": "",
+        "Remarque": "URL d'un webhook Teams, Slack, Discord ou autre : un résumé y est envoyé à la fin de chaque révision."
+    },
+    "Packs": {
+        "Essentiel": [
+            "Google.Chrome",
+            "Mozilla.Firefox",
+            "7zip.7zip",
+            "VideoLAN.VLC",
+            "Adobe.Acrobat.Reader.64-bit"
+        ],
+        "Bureautique": [
+            "TheDocumentFoundation.LibreOffice",
+            "Adobe.Acrobat.Reader.64-bit",
+            "7zip.7zip",
+            "PDFsam.PDFsam"
+        ],
+        "Senior": [
+            "Google.Chrome",
+            "VideoLAN.VLC",
+            "Adobe.Acrobat.Reader.64-bit",
+            "Zoom.Zoom"
+        ],
+        "Gamer": [
+            "Valve.Steam",
+            "Discord.Discord",
+            "EpicGames.EpicGamesLauncher",
+            "7zip.7zip"
+        ],
+        "Entreprise": [
+            "Microsoft.Teams",
+            "Adobe.Acrobat.Reader.64-bit",
+            "7zip.7zip",
+            "Notepad++.Notepad++",
+            "AnyDesk.AnyDesk"
+        ]
+    },
+    "Email": {
+        "Serveur": "",
+        "Port": 587,
+        "Ssl": true,
+        "Utilisateur": "",
+        "MotDePasse": "",
+        "Expediteur": "",
+        "Objet": "Compte rendu d'intervention sur votre ordinateur",
+        "JoindreDevis": true,
+        "Remarque": "Préférez un mot de passe d'application dédié. Ce fichier est en clair : ne le partagez pas."
+    },
+    "Devis": {
+        "Actif": true,
+        "TVA": 20,
+        "Devise": "€",
+        "Prestations": {
+            "Rapide": 39,
+            "Complet": 69,
+            "Audit": 0,
+            "Revente": 49,
+            "Personnalisé": 49,
+            "MiseEnService": 59
+        },
+        "Regles": [
+            {
+                "Motif": "Disque en mauvaise santé|erreur\\(s\\) de disque",
+                "Ligne": "Remplacement du disque par un SSD 500 Go, avec transfert du système et des données",
+                "Prix": 129
+            },
+            {
+                "Motif": "SSD usé",
+                "Ligne": "Remplacement préventif du SSD",
+                "Prix": 109
+            },
+            {
+                "Motif": "Disque lent",
+                "Ligne": "Passage à un SSD (pièce, clonage du système, installation)",
+                "Prix": 119
+            },
+            {
+                "Motif": "Batterie à",
+                "Ligne": "Remplacement de la batterie",
+                "Prix": 89
+            },
+            {
+                "Motif": "Peu de mémoire vive",
+                "Ligne": "Ajout de mémoire vive (8 Go)",
+                "Prix": 59
+            },
+            {
+                "Motif": "écran\\(s\\) bleu|erreur\\(s\\) matérielle",
+                "Ligne": "Diagnostic matériel approfondi (mémoire, températures, pilotes)",
+                "Prix": 45
+            },
+            {
+                "Motif": "Température élevée",
+                "Ligne": "Nettoyage intérieur et remplacement de la pâte thermique",
+                "Prix": 49
+            },
+            {
+                "Motif": "Windows 10 \\(",
+                "Ligne": "Passage à Windows 11 (si compatible), avec sauvegarde préalable",
+                "Prix": 59
+            },
+            {
+                "Motif": "Windows n'est pas activé",
+                "Ligne": "Activation de Windows (licence en sus)",
+                "Prix": 15
+            },
+            {
+                "Motif": "Signal Wi-Fi faible",
+                "Ligne": "Conseil et installation d'un répéteur Wi-Fi (matériel en sus)",
+                "Prix": 35
+            }
+        ],
+        "Remarque": "Prix indicatifs à adapter. Chaque Motif est une expression régulière cherchée dans les titres des points à signaler."
+    },
+    "MiseAJour": {
+        "Depot": "",
+        "Branche": "main",
+        "Jeton": "",
+        "Remarque": "Dépôt GitHub de votre atelier (ex. : monatelier/atelys). Jeton seulement pour un dépôt privé."
+    },
+    "Securite": {
+        "HibpCle": "",
+        "AccesDistanceAutorises": [],
+        "Remarque": "HibpCle : clé d'API payante de haveibeenpwned.com (facultative). AccesDistanceAutorises : logiciels de prise en main de l'atelier à ne pas signaler (ex. : RustDesk)."
+    },
+    "Maintenance": {
+        "EmailAtelier": "",
+        "EnvoyerParEmail": false,
+        "SeulementSiProbleme": true,
+        "Jour": 1,
+        "Heure": "12:00",
+        "Remarque": "Agent de maintenance préventive installé chez le client. Par défaut il prévient l'atelier par le webhook (Notification). EnvoyerParEmail copie les réglages SMTP sur le PC du client : utilisez alors un compte d'envoi dédié."
+    },
+    "Assistance": {
+        "ConfigServeur": "",
+        "MotDePasse": "",
+        "NomRaccourci": "",
+        "Remarque": "RustDesk. ConfigServeur : chaîne de configuration exportée de votre serveur RustDesk (vide = serveurs publics). MotDePasse : mot de passe permanent pour l'accès sans surveillance (facultatif)."
+    },
+    "Entreprise": {
+        "RaisonSociale": "",
+        "Adresse": "",
+        "SIRET": "",
+        "TVAIntracom": "",
+        "FranchiseTVA": false,
+        "IBAN": "",
+        "Mentions": "Pénalités de retard : trois fois le taux d'intérêt légal. Indemnité forfaitaire pour frais de recouvrement : 40 € (clients professionnels). Pas d'escompte pour paiement anticipé.",
+        "PrefixeFacture": "F",
+        "Remarque": "Informations légales imprimées sur les factures. FranchiseTVA = true pour les micro-entreprises (mention « TVA non applicable, art. 293 B du CGI »)."
+    },
+    "Checklist": [
+        "Données du client vérifiées (rien de perdu)",
+        "Comptes et mots de passe testés",
+        "Imprimante et périphériques du client testés",
+        "Internet et Wi-Fi fonctionnels",
+        "Antivirus actif et à jour",
+        "Sauvegarde proposée ou en place",
+        "Compte de dépannage supprimé",
+        "Nettoyage extérieur (écran, clavier)",
+        "Explications données au client"
+    ]
+}

@@ -1,0 +1,19 @@
+#!/bin/sh
+# Configuration du système de démarrage Atelys Secours (Debian 13 « trixie », live-build).
+# Démarre en UEFI (y compris avec Secure Boot) et en BIOS ancien.
+set -e
+
+lb config noauto \
+    --distribution trixie \
+    --architecture amd64 \
+    --archive-areas "main contrib non-free-firmware" \
+    --binary-images iso-hybrid \
+    --apt-recommends false \
+    --security true \
+    --updates true \
+    --iso-volume "ATELYS" \
+    --iso-application "Atelys Secours" \
+    --iso-publisher "Atelys" \
+    --memtest none \
+    --bootappend-live "boot=live components quiet splash noswap nopersistence locales=fr_FR.UTF-8 keyboard-layouts=fr timezone=Europe/Paris username=user hostname=atelys-secours" \
+    "${@}"

@@ -1,0 +1,16 @@
+{
+    "_description": "PC de jeu : rien ne touche à Xbox, aux caches des jeux ni aux pilotes graphiques.",
+    "Taches": {
+        "Retirer": [
+            "clean.windows",
+            "debloat.widgets"
+        ],
+        "Ajouter": [
+            "diag.vitesse"
+        ]
+    },
+    "MisesAJour": {
+        "InclurePilotes": false
+    },
+    "PackParDefaut": "Gamer"
+}

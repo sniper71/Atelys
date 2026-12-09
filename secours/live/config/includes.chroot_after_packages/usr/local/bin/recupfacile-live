@@ -1,0 +1,11 @@
+#!/bin/sh
+# Lancé automatiquement à l'ouverture de la session graphique de la clé.
+# Atelys Secours tourne en administrateur (accès aux disques) ; s'il est fermé, il se relance.
+xhost +SI:localuser:root >/dev/null 2>&1
+xsetroot -solid "#2b3a55" 2>/dev/null
+setxkbmap fr 2>/dev/null
+while true; do
+    sudo -E env RECUPFACILE_LIVE=1 PYTHONPATH=/opt/recupfacile DISPLAY="$DISPLAY" \
+        python3 -m recupfacile
+    sleep 1
+done

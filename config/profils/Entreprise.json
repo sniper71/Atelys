@@ -1,0 +1,45 @@
+{
+    "_description": "Poste professionnel : Teams, Outlook et les outils de gestion sont préservés ; pas d'outils tiers.",
+    "Debloat": {
+        "AppxProteges": [
+            "Microsoft.WindowsStore",
+            "Microsoft.DesktopAppInstaller",
+            "Microsoft.WindowsCalculator",
+            "Microsoft.Windows.Photos",
+            "Microsoft.WindowsNotepad",
+            "Microsoft.ScreenSketch",
+            "Microsoft.Paint",
+            "Microsoft.WindowsTerminal",
+            "Microsoft.SecHealthUI",
+            "Microsoft.VCLibs*",
+            "Microsoft.UI.Xaml*",
+            "Microsoft.NET*",
+            "Microsoft.HEIFImageExtension",
+            "Microsoft.WebpImageExtension",
+            "Microsoft.HEVCVideoExtension",
+            "Microsoft.VP9VideoExtensions",
+            "Microsoft.Xbox*",
+            "Microsoft.GamingApp",
+            "Microsoft.WindowsCamera",
+            "Microsoft.WindowsAlarms",
+            "MSTeams",
+            "MicrosoftTeams",
+            "Microsoft.OutlookForWindows",
+            "Microsoft.Todos",
+            "Microsoft.CompanyPortal",
+            "Microsoft.PowerAutomateDesktop",
+            "Microsoft.RemoteDesktop"
+        ]
+    },
+    "Taches": {
+        "Retirer": [
+            "debloat.telemetrie",
+            "debloat.widgets",
+            "av.kvrt",
+            "av.adwcleaner",
+            "opt.stockage"
+        ],
+        "Ajouter": []
+    },
+    "PackParDefaut": "Entreprise"
+}

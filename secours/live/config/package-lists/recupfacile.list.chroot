@@ -1,0 +1,44 @@
+# Socle du système « live »
+live-boot
+live-config
+live-config-systemd
+systemd-sysv
+user-setup
+sudo
+locales
+keyboard-configuration
+console-setup
+
+# Affichage minimal (pas d'environnement de bureau, pas de montage automatique des disques)
+xserver-xorg
+xinit
+x11-xserver-utils
+lightdm
+lightdm-gtk-greeter
+openbox
+fonts-dejavu-core
+
+# Atelys Secours
+python3
+python3-tk
+testdisk
+ntfs-3g
+dislocker
+exfatprogs
+dosfstools
+e2fsprogs
+smartmontools
+util-linux
+
+# Pour consulter les fichiers sauvés
+pcmanfm
+xterm
+mousepad
+ristretto
+shared-mime-info
+xdg-utils
+
+# Pilotes et micrologiciels courants
+firmware-linux-free
+firmware-misc-nonfree
+firmware-amd-graphics

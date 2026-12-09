@@ -1,0 +1,23 @@
+#!/bin/sh
+# Finitions du système de la clé (exécuté pendant la construction).
+set -e
+
+chmod 0755 /usr/local/bin/recupfacile-live
+python3 -m compileall -q /opt/recupfacile || true
+
+# Le compte « user » peut lancer Atelys Secours en administrateur sans mot de passe
+echo 'user ALL=(ALL) NOPASSWD: ALL' > /etc/sudoers.d/recupfacile
+chmod 0440 /etc/sudoers.d/recupfacile
+
+# Ne jamais monter automatiquement les disques de l'ordinateur
+systemctl mask udisks2.service 2>/dev/null || true
+
+# Fichiers texte et images ouverts avec des outils légers
+mkdir -p /etc/xdg
+cat > /etc/xdg/mimeapps.list <<'EOF'
+[Default Applications]
+text/plain=org.xfce.mousepad.desktop
+image/jpeg=org.xfce.ristretto.desktop
+image/png=org.xfce.ristretto.desktop
+inode/directory=pcmanfm.desktop
+EOF
