@@ -30,6 +30,7 @@ Register-Task -Id 'debloat.applis' -Stage 2 -Name 'Applications sponsorisées' `
         }
         catch { Write-Log "$($prov.DisplayName) : $($_.Exception.Message)" -Level Warn }
     }
+    $script:Ctx.Counters['Logiciels retirés'] = [int]$script:Ctx.Counters['Logiciels retirés'] + $removed
     "$removed application(s) retirée(s)"
 }
 
@@ -60,6 +61,7 @@ Register-Task -Id 'debloat.programmes' -Stage 2 -Name 'Logiciels d''essai du fab
         catch { Add-Finding -Severity Attention -Title "Échec de la désinstallation : $($a.DisplayName)" -Detail $_.Exception.Message }
     }
     if (-not $apps) { return 'Aucun logiciel indésirable trouvé' }
+    $script:Ctx.Counters['Logiciels retirés'] = [int]$script:Ctx.Counters['Logiciels retirés'] + $done
     "$done logiciel(s) désinstallé(s)"
 }
 

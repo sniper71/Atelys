@@ -198,3 +198,44 @@ Register-Tool -Id 'disk.corbeille' -Category 'Disques et données' -Name 'Fichie
     }
     "$($items.Count) élément(s). Pour restaurer : clic droit > Restaurer dans la Corbeille."
 }
+
+Register-Tool -Id 'disk.agrandir' -Category 'Disques et données' -Name 'Agrandir C: après un clonage' `
+    -Confirm 'Agrandir C: avec l''espace libre du disque ? Si la partition de récupération de Windows est placée juste après C:, elle sera déplacée à la fin du disque (méthode Microsoft : WinRE désactivé, partition recréée, WinRE réactivé). Faites-le sur un PC sauvegardé.' `
+    -Description 'Après un clonage vers un disque plus grand : ajoute l''espace libre à C:, en déplaçant si besoin la partition de récupération qui bloque.' -Action {
+    param($p)
+    $c = Get-Partition -DriveLetter C
+    $disk = Get-Disk -Number $c.DiskNumber
+    $sup = Get-PartitionSupportedSize -DriveLetter C
+    if ($sup.SizeMax - $c.Size -gt 1GB) {
+        Resize-Partition -DriveLetter C -Size $sup.SizeMax
+        return "C: agrandi de $(Format-Size ($sup.SizeMax - $c.Size))."
+    }
+    if ($disk.LargestFreeExtent -lt 2GB) { return 'Aucun espace libre à ajouter : C: occupe déjà tout le disque.' }
+    $after = Get-Partition -DiskNumber $c.DiskNumber | Where-Object { $_.Offset -gt $c.Offset } | Sort-Object Offset | Select-Object -First 1
+    $recGpt = '{de94bba4-06d1-4d40-a16a-bfd50179d6ac}'
+    $isRec = $after -and ($after.Type -eq 'Recovery' -or $after.GptType -eq $recGpt -or $after.MbrType -eq 39)
+    if (-not $isRec) { throw "La partition placée après C: n'est pas une partition de récupération ($($after.Type)) : agrandissement à faire à la main (Gestion des disques)." }
+    $recSize = [Math]::Max([int64]$after.Size, 1GB)
+    Write-Log 'Désactivation de WinRE (copie de son image sur C:)…' -Level Step
+    [void](Invoke-External -FilePath 'reagentc.exe' -Arguments '/disable' -TimeoutMinutes 5)
+    if (-not (Test-Path "$env:SystemRoot\System32\Recovery\Winre.wim")) {
+        [void](Invoke-External -FilePath 'reagentc.exe' -Arguments '/enable' -TimeoutMinutes 5)
+        throw 'L''image de récupération (Winre.wim) n''a pas été recopiée sur C: : abandon, rien n''a été supprimé.'
+    }
+    Remove-Partition -DiskNumber $c.DiskNumber -PartitionNumber $after.PartitionNumber -Confirm:$false
+    $sup = Get-PartitionSupportedSize -DriveLetter C
+    Resize-Partition -DriveLetter C -Size ($sup.SizeMax - $recSize)
+    $gpt = $disk.PartitionStyle -eq 'GPT'
+    $new = if ($gpt) { New-Partition -DiskNumber $c.DiskNumber -UseMaximumSize -GptType $recGpt } else { New-Partition -DiskNumber $c.DiskNumber -UseMaximumSize -MbrType 39 }
+    Format-Volume -Partition $new -FileSystem NTFS -NewFileSystemLabel 'Recovery' -Confirm:$false | Out-Null
+    if ($gpt) {
+        $dp = Join-Path $env:TEMP 'atelys-recovery.txt'
+        Set-Content $dp "select disk $($c.DiskNumber)`r`nselect partition $($new.PartitionNumber)`r`ngpt attributes=0x8000000000000001" -Encoding ASCII
+        [void](Invoke-External -FilePath 'diskpart.exe' -Arguments "/s `"$dp`"" -TimeoutMinutes 2)
+        Remove-Item $dp -Force -ErrorAction SilentlyContinue
+    }
+    $r = Invoke-External -FilePath 'reagentc.exe' -Arguments '/enable' -TimeoutMinutes 5
+    $c2 = Get-Partition -DriveLetter C
+    "C: : $(Format-Size $c.Size) → $(Format-Size $c2.Size). Partition de récupération recréée à la fin du disque."
+    if ($r.ExitCode -ne 0) { Write-Log 'WinRE ne s''est pas réactivé : lancez « Réactiver l''environnement de récupération ».' -Level Warn }
+}

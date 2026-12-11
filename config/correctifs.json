@@ -1,0 +1,438 @@
+{
+  "_Remarque": "Corrections proposées selon les points du rapport. Motif = expression régulière cherchée dans le titre du point. Actions = « tache:identifiant » ou « outil:identifiant?Param=valeur&Param2=valeur ». Sur = true : appliquée par « Tout corriger » sans question ; false : le technicien la coche lui-même. Sans action : simple conseil (matériel). Controle = tâches en lecture seule relancées après la correction pour vérifier que le problème a disparu (taux de réussite gardé dans la mémoire de l'atelier).",
+  "Correctifs": [
+    {
+      "Id": "fix.protections",
+      "Motif": "Pare-feu désactivé|protection en temps réel de Defender est désactivée|SmartScreen est désactivé|contrôle de compte d.utilisateur \\(UAC\\) est désactivé|UAC réglé sur|Aucun antivirus actif",
+      "Nom": "Réactiver les protections de Windows",
+      "Actions": [
+        "tache:sec.corriger"
+      ],
+      "Sur": true,
+      "Explication": "Rallume le pare-feu, Defender en temps réel, SmartScreen et l'UAC (sauf si un autre antivirus les remplace).",
+      "Controle": [
+        "sec.protection"
+      ]
+    },
+    {
+      "Id": "fix.signatures",
+      "Motif": "Signatures antivirus vieilles",
+      "Nom": "Mettre à jour les signatures de Defender",
+      "Actions": [
+        "outil:fix.signatures"
+      ],
+      "Sur": true,
+      "Explication": "Télécharge les dernières définitions de virus.",
+      "Controle": [
+        "sec.protection"
+      ]
+    },
+    {
+      "Id": "fix.falsification",
+      "Motif": "protection contre les falsifications",
+      "Nom": "Rouvrir la protection contre les falsifications",
+      "Actions": [
+        "outil:fix.securitewindows"
+      ],
+      "Sur": false,
+      "Explication": "Windows interdit de la réactiver par script : Atelys ouvre la bonne page de Sécurité Windows, il reste un clic.",
+      "Controle": [
+        "sec.protection"
+      ]
+    },
+    {
+      "Id": "fix.menace",
+      "Motif": "Menace détectée|AdwCleaner a supprimé|Démarrage suspect",
+      "Nom": "Désinfection approfondie",
+      "Actions": [
+        "tache:av.defender",
+        "tache:av.kvrt",
+        "tache:av.adwcleaner",
+        "tache:av.extensions"
+      ],
+      "Sur": true,
+      "Explication": "Seconde analyse Defender, Kaspersky KVRT et AdwCleaner, puis inventaire des extensions.",
+      "Controle": [
+        "av.demarrage"
+      ]
+    },
+    {
+      "Id": "fix.demarrage",
+      "Motif": "Démarrage suspect",
+      "Nom": "Désactiver les programmes suspects au démarrage",
+      "Actions": [
+        "outil:fix.demarrage"
+      ],
+      "Sur": false,
+      "Explication": "Désactive (sans supprimer) les entrées de démarrage suspectes. Une copie de chaque entrée est gardée pour pouvoir la remettre.",
+      "Controle": [
+        "av.demarrage"
+      ]
+    },
+    {
+      "Id": "fix.proxy",
+      "Motif": "proxy",
+      "Nom": "Supprimer les proxys imposés",
+      "Actions": [
+        "outil:fix.proxy"
+      ],
+      "Sur": true,
+      "Explication": "Remet la connexion en direct (proxy système, proxy et script de configuration de chaque compte).",
+      "Controle": [
+        "av.reseau"
+      ]
+    },
+    {
+      "Id": "fix.hosts",
+      "Motif": "fichier hosts contient",
+      "Nom": "Remettre le fichier hosts d'origine",
+      "Actions": [
+        "outil:secu.hosts"
+      ],
+      "Sur": false,
+      "Explication": "Une copie de l'ancien fichier est gardée.",
+      "Controle": [
+        "av.reseau"
+      ]
+    },
+    {
+      "Id": "fix.sfc",
+      "Motif": "SFC n.a pas pu|DISM n.a pas pu",
+      "Nom": "Relancer DISM puis SFC",
+      "Actions": [
+        "tache:repair.dism",
+        "tache:repair.sfc"
+      ],
+      "Sur": true,
+      "Explication": "Si l'échec persiste : réparation sur place depuis l'ISO de Windows (« Conserver fichiers et applications »).",
+      "Controle": []
+    },
+    {
+      "Id": "fix.wmi",
+      "Motif": "Référentiel WMI",
+      "Nom": "Réparer le référentiel WMI",
+      "Actions": [
+        "tache:repair.wmi"
+      ],
+      "Sur": true,
+      "Explication": "",
+      "Controle": []
+    },
+    {
+      "Id": "fix.disque",
+      "Motif": "Erreurs sur le disque|erreur\\(s\\) de disque",
+      "Nom": "Vérification complète du disque au redémarrage",
+      "Actions": [
+        "outil:disk.chkdsk?Lecteur=C"
+      ],
+      "Sur": false,
+      "Explication": "Sauvegardez les documents AVANT : CHKDSK peut durer des heures sur un disque abîmé.",
+      "Controle": []
+    },
+    {
+      "Id": "fix.espace",
+      "Motif": "presque plein",
+      "Nom": "Libérer de l'espace",
+      "Actions": [
+        "tache:clean.temp",
+        "tache:clean.navigateurs",
+        "tache:clean.windowsupdate",
+        "tache:clean.journaux",
+        "tache:clean.composants",
+        "tache:opt.stockage"
+      ],
+      "Sur": true,
+      "Explication": "La Corbeille n'est pas vidée (elle peut contenir des fichiers du client). Pour aller plus loin : « Qu'est-ce qui remplit le disque ? ».",
+      "Controle": [
+        "prep.disques"
+      ]
+    },
+    {
+      "Id": "fix.alimentation",
+      "Motif": "Économie d.énergie",
+      "Nom": "Repasser en mode d'alimentation normal",
+      "Actions": [
+        "outil:fix.alimentation"
+      ],
+      "Sur": true,
+      "Explication": "",
+      "Controle": [
+        "opt.alimentation"
+      ]
+    },
+    {
+      "Id": "fix.reseau",
+      "Motif": "Pas d.accès à Internet|La résolution DNS échoue",
+      "Nom": "Réparer la connexion",
+      "Actions": [
+        "outil:net.reparer"
+      ],
+      "Sur": false,
+      "Explication": "Efface les réglages réseau manuels (IP fixe, proxy) ; un redémarrage est conseillé.",
+      "Controle": [
+        "prep.reseau"
+      ]
+    },
+    {
+      "Id": "fix.dns",
+      "Motif": "DNS lent",
+      "Nom": "Passer sur des DNS rapides (Cloudflare)",
+      "Actions": [
+        "outil:net.dns?Choix=cloudflare"
+      ],
+      "Sur": false,
+      "Explication": "Réversible avec « Changer les DNS › automatique ».",
+      "Controle": [
+        "prep.reseau"
+      ]
+    },
+    {
+      "Id": "fix.pilotes",
+      "Motif": "périphérique\\(s\\) en erreur",
+      "Nom": "Redétecter les périphériques et chercher les pilotes",
+      "Actions": [
+        "outil:fix.pilotes"
+      ],
+      "Sur": true,
+      "Explication": "Les périphériques encore en erreur ensuite demandent le pilote du fabricant.",
+      "Controle": [
+        "diag.peripheriques"
+      ]
+    },
+    {
+      "Id": "fix.logiciels",
+      "Motif": "logiciel\\(s\\) ne sont pas à jour|n.ont pas pu être mis à jour",
+      "Nom": "Mettre à jour les logiciels",
+      "Actions": [
+        "tache:update.logiciels"
+      ],
+      "Sur": true,
+      "Explication": "Ceux qui échouent encore sont à mettre à jour à la main depuis le site de l'éditeur.",
+      "Controle": [
+        "sec.logiciels"
+      ]
+    },
+    {
+      "Id": "fix.windowsupdate",
+      "Motif": "Mise à jour non installée",
+      "Nom": "Débloquer et relancer Windows Update",
+      "Actions": [
+        "tache:repair.windowsupdate",
+        "tache:update.windows"
+      ],
+      "Sur": true,
+      "Explication": "",
+      "Controle": []
+    },
+    {
+      "Id": "fix.win11",
+      "Motif": "Windows 10 \\(|n.est plus pris en charge|peut passer à Windows 11",
+      "Nom": "Lancer la mise à niveau de Windows",
+      "Actions": [
+        "outil:fix.win11"
+      ],
+      "Sur": false,
+      "Explication": "Télécharge et ouvre l'Assistant d'installation de Microsoft (1 à 2 h, fichiers et logiciels conservés). Sauvegarde conseillée avant.",
+      "Controle": []
+    },
+    {
+      "Id": "fix.activation",
+      "Motif": "Windows n.est pas activé",
+      "Nom": "Activer Windows avec la clé du BIOS",
+      "Actions": [
+        "outil:fix.activation"
+      ],
+      "Sur": false,
+      "Explication": "Fonctionne si le PC a été vendu avec Windows (clé intégrée au BIOS). Sinon, une licence est à acheter.",
+      "Controle": [
+        "prep.inventaire"
+      ]
+    },
+    {
+      "Id": "fix.winre",
+      "Motif": "WinRE",
+      "Nom": "Réactiver l'environnement de récupération",
+      "Actions": [
+        "outil:fix.winre"
+      ],
+      "Sur": true,
+      "Explication": "Indispensable pour réparer Windows s'il ne démarre plus un jour.",
+      "Controle": [
+        "mes.verifications"
+      ]
+    },
+    {
+      "Id": "fix.smb1",
+      "Motif": "SMBv1",
+      "Nom": "Désactiver SMBv1",
+      "Actions": [
+        "tache:sec.smb1"
+      ],
+      "Sur": false,
+      "Explication": "Peut couper l'accès à un très vieux NAS ou à une vieille imprimante réseau.",
+      "Controle": [
+        "sec.comptes"
+      ]
+    },
+    {
+      "Id": "fix.rdp",
+      "Motif": "Bureau à distance est activé",
+      "Nom": "Désactiver le Bureau à distance",
+      "Actions": [
+        "outil:fix.rdp"
+      ],
+      "Sur": false,
+      "Explication": "À ne pas faire si le client s'en sert pour le télétravail.",
+      "Controle": [
+        "sec.comptes"
+      ]
+    },
+    {
+      "Id": "fix.bitlocker",
+      "Motif": "SANS clé de récupération",
+      "Nom": "Relever la clé de récupération BitLocker",
+      "Actions": [
+        "tache:sec.clebitlocker"
+      ],
+      "Sur": true,
+      "Explication": "La clé est enregistrée dans le dossier du rapport : remettez-la au client, ne la laissez pas sur le PC.",
+      "Controle": []
+    },
+    {
+      "Id": "fix.winget",
+      "Motif": "winget est absent",
+      "Nom": "Installer winget",
+      "Actions": [
+        "outil:fix.winget"
+      ],
+      "Sur": true,
+      "Explication": "Nécessaire pour les mises à jour et installations de logiciels.",
+      "Controle": []
+    },
+    {
+      "Id": "fix.sauvegarde",
+      "Motif": "Aucune sauvegarde automatique|sauvegarde ne tourne plus",
+      "Nom": "Mettre en place la sauvegarde automatique",
+      "Actions": [
+        "outil:cli.sauvegarde"
+      ],
+      "Sur": false,
+      "Explication": "Demande un disque externe ou un partage réseau (à proposer au client).",
+      "Controle": [
+        "sec.sauvegarde"
+      ]
+    },
+    {
+      "Id": "fix.compte",
+      "Motif": "n.a pas de mot de passe|sans mot de passe obligatoire",
+      "Nom": "Définir un mot de passe",
+      "Actions": [
+        "outil:acc.motdepasse"
+      ],
+      "Sur": false,
+      "Explication": "Avec l'accord du client, qui doit retenir le mot de passe.",
+      "Controle": [
+        "sec.comptes"
+      ]
+    },
+    {
+      "Id": "fix.priseenmain",
+      "Motif": "logiciel\\(s\\) de prise en main",
+      "Nom": "Examiner les logiciels de prise en main",
+      "Actions": [
+        "outil:secu.distance"
+      ],
+      "Sur": false,
+      "Explication": "Désinstaller ceux que le client n'a pas installés lui-même (arnaque au faux support).",
+      "Controle": [
+        "sec.accesdistance"
+      ]
+    },
+    {
+      "Id": "fix.ecransbleus",
+      "Motif": "écran\\(s\\) bleu|WHEA|arrêts brutaux",
+      "Nom": "Analyser les écrans bleus et tester la mémoire",
+      "Actions": [
+        "outil:diag.ecransbleus",
+        "tache:diag.memoire"
+      ],
+      "Sur": false,
+      "Explication": "Le test de mémoire redémarre le PC (environ 15 min).",
+      "Controle": []
+    },
+    {
+      "Id": "conseil.disque",
+      "Motif": "Disque en mauvaise santé|SSD usé",
+      "Nom": "Remplacer le disque",
+      "Actions": [],
+      "Sur": false,
+      "Explication": "Matériel : sauvegarder tout de suite (« Transférer les données d'un compte » ou Atelys Secours), puis cloner vers un disque neuf. Ligne ajoutée au devis.",
+      "Controle": []
+    },
+    {
+      "Id": "conseil.lent",
+      "Motif": "Disque lent",
+      "Nom": "Passer à un SSD",
+      "Actions": [],
+      "Sur": false,
+      "Explication": "Matériel : le gain le plus visible pour un PC lent. Ligne ajoutée au devis.",
+      "Controle": []
+    },
+    {
+      "Id": "conseil.memoire",
+      "Motif": "Le test de mémoire a détecté|Peu de mémoire vive",
+      "Nom": "Remplacer ou ajouter de la mémoire vive",
+      "Actions": [],
+      "Sur": false,
+      "Explication": "Matériel : ligne ajoutée au devis.",
+      "Controle": []
+    },
+    {
+      "Id": "conseil.batterie",
+      "Motif": "Batterie à",
+      "Nom": "Remplacer la batterie",
+      "Actions": [],
+      "Sur": false,
+      "Explication": "Matériel : ligne ajoutée au devis.",
+      "Controle": []
+    },
+    {
+      "Id": "conseil.temperature",
+      "Motif": "Température élevée",
+      "Nom": "Nettoyage intérieur et pâte thermique",
+      "Actions": [],
+      "Sur": false,
+      "Explication": "Matériel : ligne ajoutée au devis.",
+      "Controle": []
+    },
+    {
+      "Id": "conseil.wifi",
+      "Motif": "Signal Wi-Fi faible|Latence élevée",
+      "Nom": "Améliorer le Wi-Fi",
+      "Actions": [],
+      "Sur": false,
+      "Explication": "Rapprocher la box, répéteur ou CPL ; mettre à jour le pilote Wi-Fi du fabricant.",
+      "Controle": []
+    },
+    {
+      "Id": "conseil.secureboot",
+      "Motif": "Secure Boot est désactivé",
+      "Nom": "Activer Secure Boot dans le BIOS",
+      "Actions": [
+        "outil:sys.bios"
+      ],
+      "Sur": false,
+      "Explication": "Vérifier d'abord que Windows est installé en mode UEFI (sinon il ne démarrerait plus).",
+      "Controle": []
+    },
+    {
+      "Id": "conseil.demarrage",
+      "Motif": "Démarrage lent",
+      "Nom": "Alléger le démarrage",
+      "Actions": [],
+      "Sur": false,
+      "Explication": "Le rapport « Temps de démarrage » désigne les programmes qui ralentissent : les désactiver dans le Gestionnaire des tâches › Démarrage, avec l'accord du client.",
+      "Controle": []
+    }
+  ]
+}

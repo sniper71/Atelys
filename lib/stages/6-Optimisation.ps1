@@ -94,7 +94,8 @@ Register-Task -Id 'diag.banc' -Stage 6 -Presets 'Complet' -Name 'Banc d''essai (
     -Description 'Notes WinSAT du processeur, de la mémoire, du disque et du graphisme (2 à 5 min) : l''historique montre le gain après un SSD ou de la mémoire.' -Action {
     if ($script:Ctx.DryRun) { Write-Log '[Simulation] Banc d''essai WinSAT' -Level Sim; return }
     $s = Invoke-Benchmark
-    foreach ($k in $s.Keys) { Set-Snapshot $k $s[$k] }
+    foreach ($k in $s.Keys) { Set-Snapshot $k $s[$k]; Set-Metric $k 'Après' $s[$k] }
+    try { Save-Benchmark -Scores $s -Label 'Révision' } catch { }
     $script:Ctx.Inventory['Banc d''essai'] = ($s.Keys | ForEach-Object { "$($_ -replace 'Score ', '') $($s[$_])" }) -join ' · '
     $low = $s.Keys | Where-Object { $s[$_] -lt 5 }
     if ($s['Score disque'] -lt 6) {
@@ -105,10 +106,17 @@ Register-Task -Id 'diag.banc' -Stage 6 -Presets 'Complet' -Name 'Banc d''essai (
 
 Register-Task -Id 'opt.mesures' -Stage 6 -ReadOnly -Name 'Mesures après intervention' `
     -Description 'Relève l''espace libre et les programmes au démarrage pour le comparatif du rapport.' -Action {
+    Measure-PcState 'Après'
     $sys = Get-PSDrive -Name ($env:SystemDrive.TrimEnd(':'))
-    Set-Metric 'Espace libre sur le disque système' 'Après' $sys.Free
-    Set-Metric 'Programmes au démarrage' 'Après' (@(Get-CimInstance Win32_StartupCommand -ErrorAction SilentlyContinue).Count)
-    Set-Metric 'Processus actifs' 'Après' (@(Get-Process).Count)
     Set-Snapshot 'Espace libre (Go)' ([Math]::Round($sys.Free / 1GB))
     "$(Format-Size $sys.Free) libres"
+}
+
+Register-Task -Id 'diag.banc.avant' -Stage 0 -Presets @() -ReadOnly -Name 'Banc d''essai à l''arrivée' `
+    -Description 'Notes WinSAT au début de l''intervention (2 à 5 min). Avec le banc d''essai de fin, le compte rendu montre le gain, par exemple après un passage au SSD. Pour une pièce changée PC éteint : lancez l''outil « Banc d''essai » avant, puis la révision après.' -Action {
+    if ($script:Ctx.DryRun) { Write-Log '[Simulation] Banc d''essai WinSAT' -Level Sim; return }
+    $s = Invoke-Benchmark
+    foreach ($k in $s.Keys) { Set-Metric $k 'Avant' $s[$k] }
+    try { Save-Benchmark -Scores $s -Label 'à l''arrivée' } catch { }
+    ($s.Keys | ForEach-Object { "$_ $($s[$_])" }) -join ', '
 }

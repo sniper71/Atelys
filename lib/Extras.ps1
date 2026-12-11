@@ -187,3 +187,121 @@ function Invoke-SelfUpdate {
     }
     finally { Remove-Item $tmp -Recurse -Force -ErrorAction SilentlyContinue }
 }
+
+# ============================================================ statistiques de l'atelier
+function New-WorkshopStats {
+    $root = Get-ReportRoot
+    $fr = [Globalization.CultureInfo]::GetCultureInfo('fr-FR')
+    $e = { param($t) ConvertTo-HtmlText $t }
+    $money = { param($v) ('{0:N0} €' -f [double]$v).Replace([char]0x202F, ' ') }
+    $parse = { param($t) $n = 0.0; [void][double]::TryParse(([string]$t).Replace(' ', ''), [Globalization.NumberStyles]::Any, $fr, [ref]$n); $n }
+    $bars = {
+        param($rows, [string]$unit = '')
+        if (-not @($rows).Count) { return '<p class="m">Pas encore de données.</p>' }
+        $max = [Math]::Max(1, (@($rows) | Measure-Object -Property V -Maximum).Maximum)
+        $h = ''
+        foreach ($r in $rows) {
+            $w = [Math]::Round(100 * $r.V / $max)
+            $h += "<div class=`"br`"><span class=`"bl`">$(& $e $r.L)</span><div class=`"bt`"><b style=`"width:$w%`"></b></div><span class=`"bv`">$(& $e $r.T)</span></div>"
+        }
+        return $h
+    }
+    # Factures
+    $sales = @()
+    $j = Join-Path $root 'factures\journal-ventes.csv'
+    if (Test-Path $j) { $sales = @(Import-Csv $j -Delimiter ';' -Encoding UTF8 | Where-Object Numero) }
+    foreach ($s in $sales) { $s | Add-Member D ([datetime]::ParseExact($s.Date, 'dd/MM/yyyy', $fr)) -Force; $s | Add-Member HTn (& $parse $s.HT) -Force }
+    $months = @()
+    for ($i = 11; $i -ge 0; $i--) {
+        $m = (Get-Date -Day 1).Date.AddMonths(-$i)
+        $sum = (@($sales | Where-Object { $_.D.Year -eq $m.Year -and $_.D.Month -eq $m.Month }) | Measure-Object HTn -Sum).Sum
+        $months += [pscustomobject]@{ L = $m.ToString('MMM yy', $fr); V = [double]$sum; T = (& $money $sum) }
+    }
+    $year = @($sales | Where-Object { $_.D -gt (Get-Date).AddYears(-1) })
+    $caYear = [double](($year | Measure-Object HTn -Sum).Sum)
+    $avg = if ($year.Count) { $caYear / $year.Count } else { 0 }
+    # Dossiers : délais, temps passé, CA par heure
+    $dos = @(Get-Dossiers)
+    $delays = @(); $mins = @(); $perHour = @()
+    foreach ($d in $dos) {
+        if (-not $d.PSObject.Properties['Chrono']) { $d | Add-Member Chrono @() }
+        $ready = @($d.Historique) | Where-Object { $_.Statut -eq 'Prêt' } | Select-Object -First 1
+        if ($ready) { $delays += (([datetime]$ready.Date) - [datetime]$d.Date).TotalDays }
+        $m = Get-DossierMinutes $d
+        if ($m -gt 0) {
+            $mins += $m
+            if ($d.PSObject.Properties['Facture'] -and $d.Facture) {
+                $inv = $sales | Where-Object Numero -eq $d.Facture | Select-Object -First 1
+                if ($inv) { $perHour += $inv.HTn / ($m / 60) }
+            }
+        }
+    }
+    $avgDelay = if ($delays.Count) { ($delays | Measure-Object -Average).Average } else { $null }
+    $avgMin = if ($mins.Count) { ($mins | Measure-Object -Average).Average } else { $null }
+    $avgRate = if ($perHour.Count) { ($perHour | Measure-Object -Average).Average } else { $null }
+    $open = @($dos | Where-Object { $_.Statut -ne 'Rendu' }).Count
+    # Pannes les plus fréquentes (titres sans les chiffres) et modes
+    $titles = @{}; $modes = @{}; $nRep = 0
+    foreach ($f in Get-ChildItem $root -Recurse -Filter 'rapport.json' -ErrorAction SilentlyContinue) {
+        try { $r = Get-Content $f.FullName -Raw -Encoding UTF8 | ConvertFrom-Json } catch { continue }
+        if ($r.simulation) { continue }
+        $nRep++
+        $modes[[string]$r.mode] = 1 + [int]$modes[[string]$r.mode]
+        foreach ($c in @($r.constats)) {
+            if ($c.Severity -eq 'Info') { continue }
+            $k = ([string]$c.Title -replace '\d+([,.]\d+)?', 'N' -replace ' ?:.*$', '').Trim()
+            $titles[$k] = 1 + [int]$titles[$k]
+        }
+    }
+    $topIssues = @($titles.GetEnumerator() | Sort-Object Value -Descending | Select-Object -First 10 | ForEach-Object { [pscustomobject]@{ L = $_.Key; V = $_.Value; T = "$($_.Value)" } })
+    $modeRows = @($modes.GetEnumerator() | Sort-Object Value -Descending | ForEach-Object { [pscustomobject]@{ L = $_.Key; V = $_.Value; T = "$($_.Value)" } })
+    # Efficacité des corrections (mémoire de l'atelier)
+    $fixRows = @()
+    if (Get-Command Get-FixMemory -ErrorAction SilentlyContinue) {
+        $mem = Get-FixMemory
+        foreach ($p in $mem.PSObject.Properties) {
+            $fx = Get-FixCatalogue | Where-Object Id -eq $p.Name | Select-Object -First 1
+            $n = [int]$p.Value.Essais
+            if ($n) { $fixRows += [pscustomobject]@{ L = $(if ($fx) { $fx.Nom } else { $p.Name }); V = 100 * [int]$p.Value.Reussites / $n; T = "$($p.Value.Reussites)/$n" } }
+        }
+        $fixRows = @($fixRows | Sort-Object V -Descending)
+    }
+    $kpi = {
+        param($v, $l)
+        "<div class=`"k`"><b>$(& $e $v)</b><span>$(& $e $l)</span></div>"
+    }
+    $html = @"
+<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>Statistiques de l'atelier</title><style>
+body{font-family:"Segoe UI",system-ui,sans-serif;background:#F5F7FA;color:#1D2433;margin:0}.w{max-width:1100px;margin:0 auto;padding:28px}
+h1{margin:0 0 4px;font-size:26px}.m{color:#667085}h2{font-size:17px;margin:0 0 12px}
+.ks{display:grid;grid-template-columns:repeat(auto-fit,minmax(170px,1fr));gap:12px;margin:20px 0}
+.k{background:#fff;border-radius:14px;padding:14px 16px;box-shadow:0 1px 6px rgba(16,24,40,.06)}.k b{display:block;font-size:24px;color:#0C447C}.k span{font-size:13px;color:#667085}
+.g{display:grid;grid-template-columns:1fr 1fr;gap:16px}.c{background:#fff;border-radius:14px;padding:18px 20px;box-shadow:0 1px 6px rgba(16,24,40,.06)}
+.br{display:flex;align-items:center;gap:10px;margin:7px 0;font-size:13px}.bl{width:42%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.bt{flex:1;height:10px;background:#EEF1F5;border-radius:5px;overflow:hidden}.bt b{display:block;height:100%;background:#1D9E75;border-radius:5px}.bv{width:80px;text-align:right;font-weight:600}
+@media (max-width:800px){.g{grid-template-columns:1fr}}
+</style></head><body><div class="w">
+<h1>Statistiques de l'atelier</h1><div class="m">$(& $e ([string]$script:Ctx.Config.Atelier.Nom)) · au $((Get-Date).ToString('d MMMM yyyy', $fr))</div>
+<div class="ks">
+$(& $kpi (& $money $caYear) 'chiffre d''affaires HT sur 12 mois')
+$(& $kpi "$($year.Count)" 'factures sur 12 mois')
+$(& $kpi (& $money $avg) 'panier moyen HT')
+$(& $kpi $(if ($null -ne $avgRate) { (& $money $avgRate) + ' / h' } else { '—' }) 'chiffre d''affaires par heure travaillée')
+$(& $kpi $(if ($null -ne $avgDelay) { '{0:N1} j' -f $avgDelay } else { '—' }) 'délai moyen dépôt → prêt')
+$(& $kpi $(if ($null -ne $avgMin) { Format-Minutes $avgMin } else { '—' }) 'temps passé moyen par dossier')
+$(& $kpi "$open" 'appareils à l''atelier')
+$(& $kpi "$nRep" 'révisions enregistrées')
+</div>
+<div class="g">
+<div class="c"><h2>Chiffre d'affaires HT par mois</h2>$(& $bars $months)</div>
+<div class="c"><h2>Problèmes les plus fréquents</h2>$(& $bars $topIssues)</div>
+<div class="c"><h2>Corrections : réglé du premier coup</h2>$(& $bars $fixRows)</div>
+<div class="c"><h2>Types d'intervention</h2>$(& $bars $modeRows)</div>
+</div>
+<p class="m" style="margin-top:18px">Le chiffre d'affaires par heure travaillée rapproche les factures du temps chronométré sur les dossiers ; il ne compte que les dossiers chronométrés et facturés.</p>
+</div></body></html>
+"@
+    $out = Join-Path $root 'statistiques.html'
+    [System.IO.File]::WriteAllText($out, $html, (New-Object System.Text.UTF8Encoding $true))
+    return $out
+}

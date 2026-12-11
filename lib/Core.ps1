@@ -38,6 +38,8 @@ $script:Ctx = [pscustomobject]@{
     ClientPassword = ''
     Pack          = ''
     EmailClient   = ''
+    Dossier       = ''
+    FixIds        = @()
     Snapshot      = [ordered]@{}
     Temperature   = $null
     Unattended    = $false
@@ -103,6 +105,7 @@ function Skip-Task {
 # --------------------------------------------------------------------- journal
 function Write-ProgressEvent {
     param([hashtable]$Data)
+    if (Get-Command Publish-LiveStatus -ErrorAction SilentlyContinue) { Publish-LiveStatus $Data }
     if (-not $script:Ctx.ProgressFile) { return }
     $Data['time'] = (Get-Date).ToString('HH:mm:ss')
     $line = ($Data | ConvertTo-Json -Compress -Depth 4)
@@ -154,6 +157,7 @@ function Set-Metric {
 function Format-Size {
     param([double]$Bytes)
     $units = 'o', 'Ko', 'Mo', 'Go', 'To'
+    if ((Get-Command Get-LanguageCode -ErrorAction SilentlyContinue) -and (Get-LanguageCode) -eq 'en') { $units = 'B', 'KB', 'MB', 'GB', 'TB' }
     $i = 0
     while ($Bytes -ge 1024 -and $i -lt 4) { $Bytes /= 1024; $i++ }
     if ($i -eq 0) { return "{0:N0} {1}" -f $Bytes, $units[$i] }

@@ -1,0 +1,287 @@
+{
+  "_Remarque": "Dépannage par symptôme : tâches lancées, outils proposés et pistes pour le technicien. Ajoutez vos propres symptômes (identifiants des tâches : Atelys.ps1 -Lister ; des outils : -ListerOutils).",
+  "Symptomes": [
+    {
+      "Nom": "L'ordinateur est lent",
+      "Taches": [
+        "prep.inventaire",
+        "prep.disques",
+        "prep.evenements",
+        "prep.restauration",
+        "diag.vitesse",
+        "clean.temp",
+        "clean.navigateurs",
+        "clean.windowsupdate",
+        "debloat.applis",
+        "debloat.programmes",
+        "debloat.publicites",
+        "av.defender",
+        "av.adwcleaner",
+        "av.demarrage",
+        "opt.demarrage",
+        "opt.alimentation",
+        "opt.disques",
+        "repair.sfc",
+        "opt.mesures"
+      ],
+      "Outils": [
+        "sys.processus",
+        "disk.espace",
+        "diag.banc"
+      ],
+      "Pistes": [
+        "Disque dur mécanique (HDD) : le passage à un SSD est le gain le plus visible.",
+        "Moins de 8 Go de mémoire vive sous Windows 11 : ajouter une barrette.",
+        "Ventilateur bruyant et PC chaud : nettoyage intérieur, pâte thermique.",
+        "Antivirus tiers en plus de Defender : ralentissement fréquent."
+      ]
+    },
+    {
+      "Nom": "Pas d'Internet ou Wi-Fi instable",
+      "Taches": [
+        "prep.inventaire",
+        "prep.reseau",
+        "av.reseau",
+        "repair.reseau"
+      ],
+      "Outils": [
+        "net.diagnostic",
+        "net.reparer",
+        "net.dns",
+        "net.wifi",
+        "net.connexions"
+      ],
+      "Pistes": [
+        "Tester avec un autre appareil sur la même box pour écarter la box.",
+        "Pilote Wi-Fi récent du fabricant (pas celui de Windows Update).",
+        "Gestion d'alimentation de la carte Wi-Fi : désactiver « autoriser l'ordinateur à éteindre ce périphérique ».",
+        "Proxy ou VPN laissé par un logiciel publicitaire."
+      ]
+    },
+    {
+      "Nom": "Écrans bleus ou plantages",
+      "Taches": [
+        "prep.inventaire",
+        "prep.disques",
+        "prep.evenements",
+        "diag.peripheriques",
+        "diag.memoire",
+        "prep.restauration",
+        "repair.dism",
+        "repair.sfc",
+        "repair.disque",
+        "update.windows"
+      ],
+      "Outils": [
+        "diag.ecransbleus",
+        "diag.code",
+        "sys.peripheriques",
+        "disk.smart"
+      ],
+      "Pistes": [
+        "Codes MEMORY_MANAGEMENT ou PAGE_FAULT : tester la mémoire (MemTest86 sur la clé de secours).",
+        "Plantage après une mise à jour de pilote : revenir au pilote précédent.",
+        "Disque avec secteurs réalloués : sauvegarder d'abord, remplacer ensuite.",
+        "Surchauffe : regarder la température maximale dans le rapport."
+      ]
+    },
+    {
+      "Nom": "Virus, publicités, navigateur détourné",
+      "Taches": [
+        "prep.inventaire",
+        "prep.restauration",
+        "av.defender",
+        "av.pua",
+        "av.kvrt",
+        "av.adwcleaner",
+        "av.extensions",
+        "av.demarrage",
+        "av.reseau",
+        "clean.navigateurs",
+        "sec.protection",
+        "sec.accesdistance",
+        "sec.corriger"
+      ],
+      "Outils": [
+        "secu.navigateurs",
+        "secu.hosts",
+        "secu.distance",
+        "net.connexions"
+      ],
+      "Pistes": [
+        "Notifications de sites dans le coin de l'écran : ce n'est pas un virus, ce sont des autorisations de notification.",
+        "Page d'accueil qui revient : vérifier les raccourcis du navigateur (cible modifiée) et les stratégies (chrome://policy).",
+        "Analyse hors ligne de Defender si une infection persiste (rootkit)."
+      ]
+    },
+    {
+      "Nom": "Arnaque au faux support technique",
+      "Taches": [
+        "prep.inventaire",
+        "sec.accesdistance",
+        "av.defender",
+        "av.kvrt",
+        "av.demarrage",
+        "av.extensions",
+        "sec.comptes",
+        "sec.protection"
+      ],
+      "Outils": [
+        "secu.distance",
+        "secu.fuite",
+        "acc.liste",
+        "acc.motdepasse"
+      ],
+      "Pistes": [
+        "Désinstaller tout logiciel de prise en main installé pendant l'appel (AnyDesk, TeamViewer…).",
+        "Faire changer les mots de passe de messagerie et de banque depuis un autre appareil.",
+        "Si une carte bancaire a été donnée : prévenir la banque immédiatement.",
+        "Proposer un dépôt de plainte (cybermalveillance.gouv.fr)."
+      ]
+    },
+    {
+      "Nom": "Windows Update bloqué ou en erreur",
+      "Taches": [
+        "prep.inventaire",
+        "prep.restauration",
+        "clean.windowsupdate",
+        "repair.windowsupdate",
+        "repair.dism",
+        "repair.sfc",
+        "update.windows"
+      ],
+      "Outils": [
+        "win.windowsupdate",
+        "win.majrecentes",
+        "diag.code"
+      ],
+      "Pistes": [
+        "Noter le code d'erreur (0x8…) et l'expliquer avec « Expliquer un code d'erreur ».",
+        "Espace libre insuffisant : il faut au moins 20 Go pour une mise à jour de version.",
+        "Une réparation sur place (ISO de Windows, « Conserver fichiers et applications ») règle les cas les plus têtus."
+      ]
+    },
+    {
+      "Nom": "L'imprimante ne fonctionne pas",
+      "Taches": [
+        "prep.inventaire",
+        "repair.impression"
+      ],
+      "Outils": [
+        "net.impression",
+        "net.ports",
+        "sys.peripheriques"
+      ],
+      "Pistes": [
+        "Imprimante réseau : vérifier qu'elle a gardé la même adresse IP (réservation sur la box).",
+        "Installer le pilote complet du fabricant plutôt que le pilote générique.",
+        "Désactiver « Laisser Windows gérer mon imprimante par défaut »."
+      ]
+    },
+    {
+      "Nom": "Disque plein",
+      "Taches": [
+        "prep.inventaire",
+        "clean.temp",
+        "clean.navigateurs",
+        "clean.windowsupdate",
+        "clean.journaux",
+        "clean.composants",
+        "clean.windows",
+        "clean.corbeille",
+        "opt.stockage",
+        "opt.mesures"
+      ],
+      "Outils": [
+        "disk.espace",
+        "disk.corbeille"
+      ],
+      "Pistes": [
+        "Photos et vidéos du téléphone synchronisées : proposer un disque externe ou un stockage en ligne.",
+        "Ancien dossier Windows.old après une mise à jour de version : supprimé par le nettoyage.",
+        "Hibernation : le fichier hiberfil.sys fait la taille de la mémoire."
+      ]
+    },
+    {
+      "Nom": "Démarrage très long",
+      "Taches": [
+        "prep.inventaire",
+        "prep.disques",
+        "prep.evenements",
+        "av.demarrage",
+        "opt.demarrage",
+        "debloat.programmes",
+        "repair.disque",
+        "repair.sfc",
+        "opt.mesures"
+      ],
+      "Outils": [
+        "sys.hibernation",
+        "sys.processus",
+        "disk.smart"
+      ],
+      "Pistes": [
+        "Démarrage rapide désactivé ou bloqué : voir « Veille prolongée et démarrage rapide ».",
+        "Disque dur mécanique en fin de vie : le démarrage s'allonge avant la panne.",
+        "Lecteur réseau ou imprimante injoignable à l'ouverture de session."
+      ]
+    },
+    {
+      "Nom": "Son, webcam ou périphérique qui ne marche pas",
+      "Taches": [
+        "prep.inventaire",
+        "diag.peripheriques",
+        "prep.evenements"
+      ],
+      "Outils": [
+        "diag.materiel",
+        "sys.peripheriques",
+        "diag.usb",
+        "diag.code"
+      ],
+      "Pistes": [
+        "Code d'erreur dans le Gestionnaire de périphériques : l'expliquer avec « Expliquer un code d'erreur ».",
+        "Webcam : cache physique, touche de désactivation (F8, F10) ou autorisations dans Paramètres › Confidentialité.",
+        "Son : vérifier la sortie choisie (casque Bluetooth resté par défaut)."
+      ]
+    },
+    {
+      "Nom": "La batterie ne tient plus",
+      "Taches": [
+        "prep.inventaire",
+        "prep.batterie",
+        "av.demarrage",
+        "opt.alimentation"
+      ],
+      "Outils": [
+        "sys.rapports",
+        "sys.processus"
+      ],
+      "Pistes": [
+        "Santé sous 60 % : remplacement de la batterie.",
+        "Un programme en arrière-plan qui consomme : voir le rapport d'énergie.",
+        "Luminosité et mode d'alimentation : mode « Économie »."
+      ]
+    },
+    {
+      "Nom": "Menu Démarrer, recherche ou Store cassés",
+      "Taches": [
+        "prep.inventaire",
+        "prep.restauration",
+        "repair.dism",
+        "repair.sfc",
+        "repair.wmi"
+      ],
+      "Outils": [
+        "sys.explorateur",
+        "win.recherche",
+        "win.store",
+        "win.icones"
+      ],
+      "Pistes": [
+        "Si un seul compte est touché : son profil est abîmé, créer un nouveau compte et y transférer les données.",
+        "Logiciel de personnalisation du menu Démarrer : le désinstaller."
+      ]
+    }
+  ]
+}

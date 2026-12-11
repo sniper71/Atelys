@@ -1,4 +1,10 @@
-{
+﻿{
+    "Langue": "fr",
+    "Mesures": {
+        "Ressenti": true,
+        "Remarque": "Ressenti : chronomètre l'ouverture du navigateur, le lancement d'un programme et l'accès aux fichiers, au début et à la fin de la révision (environ 30 s chaque fois), pour le compte rendu client."
+    },
+    "_Langue": "Langue de l'interface et des documents remis au client : fr ou en (dictionnaire dans lang\\en.json, complétable).",
     "Nom": "Réglages par défaut de Atelys (remplacé lors des mises à jour : personnalisez plutôt profil.json)",
     "Nettoyage": {
         "TempAgeJours": 1,
@@ -120,7 +126,14 @@
             "Redémarrez l'ordinateur au moins une fois par semaine : les mises à jour s'installent au redémarrage.",
             "Sauvegardez vos photos et documents sur un disque externe ou dans le cloud, au moins une fois par mois.",
             "Méfiez-vous des appels ou messages qui vous demandent d'installer un logiciel ou de payer pour « réparer » votre PC."
-        ]
+        ],
+        "Horaires": "",
+        "LienAvis": "",
+        "FormatEtiquette": "62x29",
+        "ConditionsDepot": "",
+        "Remarque": "LienAvis : lien vers votre page d'avis (Google : fiche d'établissement › « Demander des avis ») ; un QR code apparaît en bas du compte rendu client. FormatEtiquette : largeur x hauteur en mm de votre imprimante d'étiquettes (62x29 Brother, 89x36 Dymo). ConditionsDepot : texte du bon de prise en charge (vide = texte par défaut). ChronoAuto : démarre le chronomètre du dossier au lancement d'une révision. DossierPartage : dossier réseau (ex. \\\\NAS\\Atelys) où chaque PC en cours publie son avancement, pour la vue « Atelier en direct ».",
+        "ChronoAuto": false,
+        "DossierPartage": ""
     },
     "Notification": {
         "Webhook": "",
@@ -235,7 +248,9 @@
                 "Prix": 35
             }
         ],
-        "Remarque": "Prix indicatifs à adapter. Chaque Motif est une expression régulière cherchée dans les titres des points à signaler."
+        "Remarque": "Prix indicatifs à adapter. Chaque Motif est une expression régulière cherchée dans les titres des points à signaler.",
+        "TauxHoraire": 0,
+        "ArrondiMinutes": 15
     },
     "MiseAJour": {
         "Depot": "",
@@ -283,5 +298,25 @@
         "Compte de dépannage supprimé",
         "Nettoyage extérieur (écran, clavier)",
         "Explications données au client"
-    ]
+    ],
+    "Sms": {
+        "Url": "",
+        "Methode": "POST",
+        "Entetes": {},
+        "Corps": "",
+        "TypeContenu": "",
+        "Expediteur": "",
+        "Indicatif": "33",
+        "MessagePret": "Bonjour {client}, votre {materiel} est prêt. {montant} {atelier} {horaires} {telephone}",
+        "ObjetPret": "Votre {materiel} est prêt",
+        "EmailPret": "Bonjour {client},\n\nVotre {materiel} (dossier {dossier}) est prêt, vous pouvez venir le récupérer. {montant}\n\n{atelier}\n{horaires}\n{telephone}",
+        "Remarque": "API HTTP de votre fournisseur de SMS. Variables : {numero} (33612345678), {numero_plus} (+33612345678), {message}, {expediteur}. Exemple Brevo : Url https://api.brevo.com/v3/transactionalSMS/sms, Entetes {\"api-key\": \"VOTRE_CLE\"}, Corps {\"sender\": \"{expediteur}\", \"recipient\": \"{numero}\", \"content\": \"{message}\", \"type\": \"transactional\"}. Exemple OVH (URL simple, Methode GET) : https://www.ovh.com/cgi-bin/sms/http2sms.cgi?account=sms-xx&login=xx&password=xx&from={expediteur}&to=00{numero}&message={message} MessageAvis : envoyé 3 jours après la restitution (si Atelier › LienAvis est rempli). MessageRevision : 12 mois après.",
+        "MessageAvis": "Bonjour {client}, merci pour votre confiance ! Votre avis nous aide beaucoup : {lienavis} {atelier}",
+        "MessageRevision": "Bonjour {client}, cela fait un an que votre {materiel} est passé chez nous. Une révision le garde rapide et sûr : appelez-nous au {telephone}. {atelier}"
+    },
+    "Ia": {
+        "Cle": "",
+        "Modele": "claude-sonnet-5-5",
+        "Remarque": "Avis d'une IA pour les cas difficiles (outil « Demander l'avis de l'IA ») : clé d'API Anthropic (console.anthropic.com). Le rapport est anonymisé avant envoi (nom du client, du PC, de l'utilisateur, numéro de série et adresses e-mail retirés)."
+    }
 }

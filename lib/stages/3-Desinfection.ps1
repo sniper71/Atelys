@@ -63,22 +63,22 @@ Register-Task -Id 'av.adwcleaner' -Stage 3 -Presets 'Complet' -Name 'Logiciels p
     }
     "AdwCleaner terminé (code $($r.ExitCode)), $n élément(s) supprimé(s)"
 }
-Register-Task -Id 'av.demarrage' -Stage 3 -ReadOnly -Name 'Programmes lancés au démarrage' `
-    -Description 'Liste les programmes lancés automatiquement et signale ceux qui sont suspects (non signés, dans Temp ou AppData).' -Action {
+function Get-StartupItems {
+    <# Programmes lancés automatiquement (clés Run, dossiers Démarrage, tâches planifiées hors Microsoft), avec la raison s'ils sont suspects. #>
     $items = New-Object System.Collections.ArrayList
     foreach ($s in Get-CimInstance Win32_StartupCommand -ErrorAction SilentlyContinue) {
-        [void]$items.Add([pscustomobject]@{ Nom = $s.Name; Commande = $s.Command; Origine = $s.Location })
+        [void]$items.Add([pscustomobject]@{ Nom = $s.Name; Commande = $s.Command; Origine = $s.Location; User = $s.User; Pourquoi = @() })
     }
     foreach ($t in Get-ScheduledTask -ErrorAction SilentlyContinue | Where-Object { $_.TaskPath -notlike '\Microsoft\*' -and $_.State -ne 'Disabled' }) {
         foreach ($a in @($t.Actions)) {
             if ($a.PSObject.Properties['Execute'] -and $a.Execute) {
-                [void]$items.Add([pscustomobject]@{ Nom = $t.TaskName; Commande = "$($a.Execute) $($a.Arguments)"; Origine = 'Tâche planifiée' })
+                [void]$items.Add([pscustomobject]@{ Nom = $t.TaskName; Commande = "$($a.Execute) $($a.Arguments)"; Origine = 'Tâche planifiée'
+                                                    User = $t.TaskPath; Pourquoi = @() })
             }
         }
     }
-    $suspects = 0
     foreach ($i in $items) {
-        $cmd = [Environment]::ExpandEnvironmentVariables($i.Commande)
+        $cmd = [Environment]::ExpandEnvironmentVariables([string]$i.Commande)
         $path = $null
         if ($cmd -match '^\s*"([^"]+)"') { $path = $Matches[1] } elseif ($cmd -match '^\s*(\S+\.(exe|dll|bat|cmd|vbs|js|ps1))') { $path = $Matches[1] }
         $why = @()
@@ -89,9 +89,19 @@ Register-Task -Id 'av.demarrage' -Stage 3 -ReadOnly -Name 'Programmes lancés au
             $sig = Get-AuthenticodeSignature -LiteralPath $path -ErrorAction SilentlyContinue
             if ($sig -and $sig.Status -ne 'Valid') { $why += 'exécutable non signé dans AppData' }
         }
-        if ($why) {
+        $i.Pourquoi = $why
+    }
+    return $items
+}
+
+Register-Task -Id 'av.demarrage' -Stage 3 -ReadOnly -Name 'Programmes lancés au démarrage' `
+    -Description 'Liste les programmes lancés automatiquement et signale ceux qui sont suspects (non signés, dans Temp ou AppData).' -Action {
+    $items = @(Get-StartupItems)
+    $suspects = 0
+    foreach ($i in $items) {
+        if (@($i.Pourquoi).Count) {
             $suspects++
-            Add-Finding -Severity Attention -Title "Démarrage suspect : $($i.Nom)" -Detail "$($i.Origine) — $($i.Commande) ($($why -join ', '))" `
+            Add-Finding -Severity Attention -Title "Démarrage suspect : $($i.Nom)" -Detail "$($i.Origine) — $($i.Commande) ($($i.Pourquoi -join ', '))" `
                 -Advice 'Vérifiez ce programme avant de le supprimer.'
         }
     }

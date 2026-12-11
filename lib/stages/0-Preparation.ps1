@@ -26,10 +26,7 @@ Register-Task -Id 'prep.inventaire' -Stage 0 -ReadOnly -Name 'Inventaire du PC' 
         Add-Finding -Severity Attention -Title "Peu de mémoire vive ($(Format-Size $cs.TotalPhysicalMemory))." -PourClient 'Votre ordinateur manque de mémoire vive : en ajouter le rendrait plus fluide.' `
             -Advice 'Windows 11 est à l''aise à partir de 8 Go.'
     }
-    $sys = Get-PSDrive -Name ($env:SystemDrive.TrimEnd(':'))
-    Set-Metric 'Espace libre sur le disque système' 'Avant' $sys.Free
-    Set-Metric 'Programmes au démarrage' 'Avant' (@(Get-CimInstance Win32_StartupCommand -ErrorAction SilentlyContinue).Count)
-    Set-Metric 'Processus actifs' 'Avant' (@(Get-Process).Count)
+    Measure-PcState 'Avant'
     "$($inv['Modèle']) — $($inv['Windows'])"
 }
 
@@ -64,6 +61,11 @@ Register-Task -Id 'prep.disques' -Stage 0 -ReadOnly -Name 'Santé des disques' `
         }
     }
     if ($null -ne $maxWear) { Set-Snapshot 'Usure SSD (%)' $maxWear }
+    $main = Get-PhysicalDisk | Sort-Object Size -Descending | Select-Object -First 1
+    if ($main) {
+        $kind = if ($main.MediaType -eq 'SSD') { 'SSD' } elseif ($main.MediaType -eq 'HDD') { 'Disque dur' } else { 'Disque' }
+        $script:Ctx.Inventory['Stockage'] = "$kind $(Format-Size $main.Size)"
+    }
     if ($bad -gt 0) { Write-Log 'Un disque est défaillant : les étapes lourdes peuvent aggraver la situation.' -Level Warn }
     "$(@(Get-PhysicalDisk).Count) disque(s) vérifié(s)"
 }

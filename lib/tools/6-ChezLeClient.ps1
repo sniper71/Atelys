@@ -15,12 +15,13 @@ Register-Tool -Id 'cli.maintenance' -Category 'Chez le client' -Name 'Installer 
     }
     $dest = Join-Path $script:AgentRoot 'programme'
     New-Item -ItemType Directory -Force -Path $dest | Out-Null
-    foreach ($item in 'Atelys.ps1', 'VERSION', 'lib', 'config') {
+    foreach ($item in 'Atelys.ps1', 'VERSION', 'lib', 'config', 'lang') {
+        if (-not (Test-Path (Join-Path $script:Ctx.Root $item))) { continue }
         Copy-Item (Join-Path $script:Ctx.Root $item) $dest -Recurse -Force
     }
     # Réglages réduits : jamais de mot de passe SMTP chez le client, sauf choix explicite
     $agentCfg = [ordered]@{
-        Atelier = $cfg.Atelier; Notification = $cfg.Notification; Maintenance = $cfg.Maintenance; Securite = $cfg.Securite
+        Langue = $cfg.Langue; Atelier = $cfg.Atelier; Notification = $cfg.Notification; Maintenance = $cfg.Maintenance; Securite = $cfg.Securite
         Devis = @{ Actif = $false }; MiseAJour = $cfg.MiseAJour
     }
     if ($cfg.Maintenance.EnvoyerParEmail) { $agentCfg['Email'] = $cfg.Email }
@@ -36,6 +37,12 @@ Register-Tool -Id 'cli.maintenance' -Category 'Chez le client' -Name 'Installer 
     $settings = New-ScheduledTaskSettingsSet -StartWhenAvailable -ExecutionTimeLimit (New-TimeSpan -Hours 2) -AllowStartIfOnBatteries
     $principal = New-ScheduledTaskPrincipal -UserId 'SYSTEM' -RunLevel Highest -LogonType ServiceAccount
     Register-ScheduledTask -TaskName 'Atelys-Maintenance' -Action $action -Trigger $trigger -Settings $settings -Principal $principal -Force | Out-Null
+    # Registre des contrats, côté atelier (dossier des rapports, sur la clé en usage portable)
+    try {
+        $reg = Join-Path (Get-ReportRoot) 'contrats.csv'
+        if (-not (Test-Path $reg)) { Set-Content $reg 'Client;Ordinateur;Cle;Debut;Frequence;Retire' -Encoding UTF8 }
+        Add-Content $reg ('{0};{1};{2};{3};{4};' -f ([string]$p.Client -replace ';', ','), $env:COMPUTERNAME, (Get-MachineKey), (Get-Date -Format 'yyyy-MM-dd'), $p.Frequence) -Encoding UTF8
+    } catch { "Contrat non enregistré dans le registre : $($_.Exception.Message)" }
     "Maintenance préventive installée ($($p.Frequence), le mardi à $($cfg.Maintenance.Heure)) dans $dest."
     'Test immédiat : Start-ScheduledTask Atelys-Maintenance'
 }
@@ -46,6 +53,13 @@ Register-Tool -Id 'cli.maintenance.retirer' -Category 'Chez le client' -Name 'Re
     param($p)
     Unregister-ScheduledTask -TaskName 'Atelys-Maintenance' -Confirm:$false -ErrorAction SilentlyContinue
     Remove-Item (Join-Path $script:AgentRoot 'programme') -Recurse -Force -ErrorAction SilentlyContinue
+    $reg = Join-Path (Get-ReportRoot) 'contrats.csv'
+    if (Test-Path $reg) {
+        $key = Get-MachineKey
+        $rows = @(Import-Csv $reg -Delimiter ';' -Encoding UTF8)
+        foreach ($r in $rows) { if ($r.Cle -eq $key -and -not $r.Retire) { $r.Retire = (Get-Date -Format 'yyyy-MM-dd') } }
+        $rows | Export-Csv $reg -Delimiter ';' -Encoding UTF8 -NoTypeInformation
+    }
     'Maintenance préventive retirée.'
 }
 

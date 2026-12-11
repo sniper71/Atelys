@@ -252,15 +252,18 @@ $script:GuiXaml = @'
             <TextBlock x:Name="SideShop" Foreground="#B5D4F4" FontSize="12"/>
           </StackPanel>
         </Border>
-        <Button x:Name="NavSettings" DockPanel.Dock="Bottom" Style="{StaticResource NavAction}">
+        <RadioButton x:Name="NavSettings" DockPanel.Dock="Bottom" GroupName="nav" Style="{StaticResource Nav}">
           <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE713;" Style="{StaticResource Glyph}" Width="28"/><TextBlock Text="Réglages"/></StackPanel>
-        </Button>
+        </RadioButton>
         <StackPanel>
           <RadioButton x:Name="NavRevision" GroupName="nav" IsChecked="True" Style="{StaticResource Nav}">
             <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE768;" Style="{StaticResource Glyph}" Width="28"/><TextBlock Text="Révision"/></StackPanel>
           </RadioButton>
           <RadioButton x:Name="NavTools" GroupName="nav" Style="{StaticResource Nav}">
             <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE90F;" Style="{StaticResource Glyph}" Width="28"/><TextBlock Text="Boîte à outils"/></StackPanel>
+          </RadioButton>
+          <RadioButton x:Name="NavLive" GroupName="nav" Style="{StaticResource Nav}">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE7F4;" Style="{StaticResource Glyph}" Width="28"/><TextBlock Text="Atelier en direct"/></StackPanel>
           </RadioButton>
           <Border Height="1" Background="#185FA5" Margin="8,12"/>
           <Button x:Name="NavDashboard" Style="{StaticResource NavAction}">
@@ -271,6 +274,12 @@ $script:GuiXaml = @'
           </Button>
           <Button x:Name="NavInvoices" Style="{StaticResource NavAction}">
             <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE825;" Style="{StaticResource Glyph}" Width="28"/><TextBlock Text="Factures"/></StackPanel>
+          </Button>
+          <Button x:Name="NavChrono" Style="{StaticResource NavAction}" ToolTip="Démarre ou arrête le chronomètre du dernier dossier de prise en charge">
+            <StackPanel Orientation="Horizontal"><TextBlock x:Name="ChronoIcon" Text="&#xE916;" Style="{StaticResource Glyph}" Width="28"/><TextBlock x:Name="ChronoText" Text="Chronomètre"/></StackPanel>
+          </Button>
+          <Button x:Name="NavFollowUps" Style="{StaticResource NavAction}" Visibility="Collapsed" ToolTip="Demandes d'avis, rappels de révision et contrats à renouveler">
+            <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE715;" Style="{StaticResource Glyph}" Width="28" Foreground="#FAC775"/><TextBlock x:Name="FollowUpsText" Text="Relances" Foreground="#FAC775"/></StackPanel>
           </Button>
         </StackPanel>
       </DockPanel>
@@ -329,10 +338,25 @@ $script:GuiXaml = @'
             </RadioButton>
           </UniformGrid>
 
+          <Border Style="{StaticResource Card}" Margin="0,-6,0,18" Padding="16,12">
+            <DockPanel>
+              <TextBlock DockPanel.Dock="Left" Text="&#xE9CE;" Style="{StaticResource Glyph}" FontSize="20" Foreground="#C2362F" Margin="0,0,12,0" VerticalAlignment="Top"/>
+              <StackPanel>
+                <DockPanel>
+                  <TextBlock DockPanel.Dock="Left" Text="Ou partez de ce que dit le client :" FontWeight="SemiBold" VerticalAlignment="Center" Margin="0,0,12,0"/>
+                  <ComboBox x:Name="Symptom" Height="34" VerticalContentAlignment="Center" Padding="10,0"/>
+                </DockPanel>
+                <TextBlock x:Name="SymptomHint" Foreground="{StaticResource Muted}" TextWrapping="Wrap" Margin="0,8,0,0" Visibility="Collapsed"/>
+              </StackPanel>
+            </DockPanel>
+          </Border>
+
           <Border Style="{StaticResource Card}" Margin="0,0,0,18">
             <Grid>
               <Grid.ColumnDefinitions><ColumnDefinition Width="*"/><ColumnDefinition Width="16"/><ColumnDefinition Width="*"/></Grid.ColumnDefinitions>
-              <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="12"/><RowDefinition/><RowDefinition Height="12"/><RowDefinition/></Grid.RowDefinitions>
+              <Grid.RowDefinitions><RowDefinition/><RowDefinition Height="12"/><RowDefinition/><RowDefinition Height="12"/><RowDefinition/><RowDefinition Height="12"/><RowDefinition/></Grid.RowDefinitions>
+              <StackPanel Grid.Row="6" Grid.ColumnSpan="3"><TextBlock Text="Dossier de prise en charge" Style="{StaticResource Label}"/>
+                <ComboBox x:Name="DossierPick" Height="36" VerticalContentAlignment="Center" Padding="10,0"/></StackPanel>
               <StackPanel><TextBlock Text="Client" Style="{StaticResource Label}"/><TextBox x:Name="Client" Style="{StaticResource Field}" Tag="Nom du client"/></StackPanel>
               <StackPanel Grid.Column="2"><TextBlock Text="E-mail pour le compte rendu" Style="{StaticResource Label}"/><TextBox x:Name="ClientEmail" Style="{StaticResource Field}" Tag="client@exemple.fr"/></StackPanel>
               <StackPanel Grid.Row="2"><TextBlock Text="Type de client" Style="{StaticResource Label}"/><ComboBox x:Name="ClientType" Height="36" VerticalContentAlignment="Center" Padding="10,0"/></StackPanel>
@@ -378,6 +402,7 @@ $script:GuiXaml = @'
               </Button>
               <StackPanel x:Name="DonePanel" Orientation="Horizontal" Visibility="Collapsed">
                 <Button x:Name="NewRun" Style="{StaticResource Secondary}" Content="Nouvelle intervention" Margin="0,0,8,0"/>
+                <Button x:Name="NotifyClient" Style="{StaticResource Secondary}" Content="Prévenir le client" Margin="0,0,8,0" Visibility="Collapsed"/>
                 <Button x:Name="OpenClientReport" Style="{StaticResource Secondary}" Content="Compte rendu client" Margin="0,0,8,0"/>
                 <Button x:Name="OpenReport" Style="{StaticResource Primary}" Content="Ouvrir le rapport"/>
               </StackPanel>
@@ -407,6 +432,23 @@ $script:GuiXaml = @'
             </Border>
           </Grid>
 
+          <Border x:Name="FixCard" Style="{StaticResource Card}" Margin="0,0,0,18" Visibility="Collapsed">
+            <StackPanel>
+              <DockPanel Margin="0,0,0,10">
+                <StackPanel DockPanel.Dock="Right" Orientation="Horizontal">
+                  <Button x:Name="FixApply" Style="{StaticResource Secondary}" Content="Appliquer la sélection" Margin="0,0,8,0"/>
+                  <Button x:Name="FixAll" Style="{StaticResource Primary}" Content="Tout corriger (corrections sûres)"/>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                  <TextBlock Text="&#xE90F;" Style="{StaticResource Glyph}" FontSize="18" Foreground="#1D9E75" Margin="0,0,10,0"/>
+                  <TextBlock x:Name="FixTitle" Text="Corrections proposées" FontSize="15" FontWeight="SemiBold"/>
+                </StackPanel>
+              </DockPanel>
+              <TextBlock Text="Cochées d'office : les corrections sans risque. Les autres sont à valider avec le client." Foreground="{StaticResource Muted}" FontSize="12" Margin="0,0,0,8"/>
+              <StackPanel x:Name="FixList"/>
+            </StackPanel>
+          </Border>
+
           <Button x:Name="ToggleLog" Style="{StaticResource Link}" HorizontalAlignment="Left" Margin="0,0,0,8">
             <StackPanel Orientation="Horizontal"><TextBlock Text="&#xE756;" Style="{StaticResource Glyph}" Margin="0,0,6,0"/><TextBlock x:Name="ToggleLogText" Text="Afficher le journal détaillé"/></StackPanel>
           </Button>
@@ -435,6 +477,32 @@ $script:GuiXaml = @'
         </DockPanel>
       </Border>
       <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="ToolPanel"/></ScrollViewer>
+    </DockPanel>
+
+    <!-- ================= page Atelier en direct ================= -->
+    <DockPanel x:Name="PageLive" Grid.Column="1" Visibility="Collapsed" Margin="28,22,28,20">
+      <StackPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+        <TextBlock Text="Atelier en direct" FontSize="24" FontWeight="SemiBold"/>
+        <TextBlock x:Name="LiveHint" Text="Les PC en cours de révision, mis à jour toutes les 5 secondes." Foreground="{StaticResource Muted}" Margin="0,2,0,0" TextWrapping="Wrap"/>
+      </StackPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto"><WrapPanel x:Name="LiveList"/></ScrollViewer>
+    </DockPanel>
+
+    <!-- ================= page Réglages ================= -->
+    <DockPanel x:Name="PageSettings" Grid.Column="1" Visibility="Collapsed" Margin="28,22,28,20">
+      <DockPanel DockPanel.Dock="Top" Margin="0,0,0,16">
+        <StackPanel DockPanel.Dock="Right" Orientation="Horizontal" VerticalAlignment="Center">
+          <Button x:Name="SetTestSms" Style="{StaticResource Secondary}" Content="Tester un SMS" Margin="0,0,8,0"/>
+          <Button x:Name="SetTestMail" Style="{StaticResource Secondary}" Content="Tester un e-mail" Margin="0,0,8,0"/>
+          <Button x:Name="SetOpenFile" Style="{StaticResource Secondary}" Content="Fichier complet" Margin="0,0,8,0"/>
+          <Button x:Name="SetSave" Style="{StaticResource Primary}" Content="Enregistrer"/>
+        </StackPanel>
+        <StackPanel>
+          <TextBlock Text="Réglages" FontSize="24" FontWeight="SemiBold"/>
+          <TextBlock x:Name="SetStatus" Text="Enregistrés dans config\profil.json. Survolez un champ pour une aide." Foreground="{StaticResource Muted}" Margin="0,2,0,0"/>
+        </StackPanel>
+      </DockPanel>
+      <ScrollViewer VerticalScrollBarVisibility="Auto"><StackPanel x:Name="SettingsForm" Margin="0,0,12,0"/></ScrollViewer>
     </DockPanel>
   </Grid>
 </Window>
@@ -527,7 +595,7 @@ function Get-QuickHealth {
 function Show-AtelysGui {
     param([string]$Root, [string]$Technician)
 
-    $reader = New-Object System.Xml.XmlNodeReader ([xml]$script:GuiXaml)
+    $reader = New-Object System.Xml.XmlNodeReader ([xml](Convert-XamlLanguage $script:GuiXaml))
     $win = [Windows.Markup.XamlReader]::Load($reader)
     $ui = @{}
     foreach ($m in [regex]::Matches($script:GuiXaml, 'x:Name="([A-Za-z]+)"')) {
@@ -535,7 +603,7 @@ function Show-AtelysGui {
         if (-not $ui.ContainsKey($n)) { $el = $win.FindName($n); if ($el) { $ui[$n] = $el } }
     }
     $script:Gui = @{
-        Ui = $ui; Win = $win; Root = $Root; Boxes = @{}; Proc = $null; ProgressFile = ''; Offset = [int64]0
+        Ui = $ui; Win = $win; Root = $Root; Boxes = @{}; FixBoxes = @(); DossierNum = ''; DossierList = @(); Proc = $null; ProgressFile = ''; Offset = [int64]0
         Report = ''; Applying = $false; Done = $false; RunKind = ''; Steps = [ordered]@{}; CurrentStage = ''; StageStart = $null
     }
     $shop = [string]$script:Ctx.Config.Atelier.Nom
@@ -563,7 +631,7 @@ function Show-AtelysGui {
         if ($t.Stage -ne $stage) {
             $stage = $t.Stage
             $exp = New-Object System.Windows.Controls.Expander
-            $exp.Header = "$($t.Stage). $($t.StageName)"
+            $exp.Header = "$($t.Stage). $(L $t.StageName)"
             $exp.IsExpanded = $false
             $exp.FontWeight = 'SemiBold'
             $exp.Margin = '0,3'
@@ -573,8 +641,8 @@ function Show-AtelysGui {
             [void]$ui.TaskPanel.Children.Add($exp)
         }
         $cb = New-Object System.Windows.Controls.CheckBox
-        $cb.Content = if ($t.ReadOnly) { "$($t.Name) (lecture seule)" } else { $t.Name }
-        $cb.ToolTip = $t.Description
+        $cb.Content = if ($t.ReadOnly) { "$(L $t.Name) ($(L 'lecture seule'))" } else { L $t.Name }
+        $cb.ToolTip = L $t.Description
         $cb.Tag = $t.Id
         $cb.FontWeight = 'Normal'
         $cb.Margin = '0,3,18,3'
@@ -589,6 +657,11 @@ function Show-AtelysGui {
     foreach ($p in @('Aucun') + @($script:Ctx.Config.Packs.PSObject.Properties.Name)) { [void]$ui.Pack.Items.Add($p) }
     $ui.ClientType.SelectedIndex = 0
     $ui.Pack.SelectedIndex = 0
+    [void]$ui.Symptom.Items.Add((L '— Choisir un symptôme —'))
+    foreach ($s in Get-Symptoms) { [void]$ui.Symptom.Items.Add((L ([string]$s.Nom))) }
+    $ui.Symptom.SelectedIndex = 0
+    $script:Gui.Symptom = ''
+    $ui.Symptom.Add_SelectionChanged({ if (-not $script:Gui.Applying) { Set-GuiSymptom } })
 
     # ---- boîte à outils en cartes
     Build-GuiToolCards
@@ -622,7 +695,7 @@ function Show-AtelysGui {
     })
     $ui.Start.Add_Click({ Start-GuiRun })
     $ui.Stop.Add_Click({ Stop-GuiRun })
-    $ui.NewRun.Add_Click({ $script:Gui.Ui.RunPanel.Visibility = 'Collapsed'; $script:Gui.Ui.PrepPanel.Visibility = 'Visible' })
+    $ui.NewRun.Add_Click({ $script:Gui.Ui.RunPanel.Visibility = 'Collapsed'; $script:Gui.Ui.PrepPanel.Visibility = 'Visible'; Update-GuiDossiers })
     $ui.OpenReport.Add_Click({ if ($script:Gui.Report) { Start-Process $script:Gui.Report } })
     $ui.OpenClientReport.Add_Click({
         if ($script:Gui.Report) {
@@ -632,15 +705,39 @@ function Show-AtelysGui {
     })
     $ui.ToggleLog.Add_Click({
         $l = $script:Gui.Ui.Log
-        if ($l.Visibility -eq 'Visible') { $l.Visibility = 'Collapsed'; $script:Gui.Ui.ToggleLogText.Text = 'Afficher le journal détaillé' }
-        else { $l.Visibility = 'Visible'; $script:Gui.Ui.ToggleLogText.Text = 'Masquer le journal détaillé'; $l.ScrollToEnd() }
+        if ($l.Visibility -eq 'Visible') { $l.Visibility = 'Collapsed'; $script:Gui.Ui.ToggleLogText.Text = L 'Afficher le journal détaillé' }
+        else { $l.Visibility = 'Visible'; $script:Gui.Ui.ToggleLogText.Text = L 'Masquer le journal détaillé'; $l.ScrollToEnd() }
     })
-    $ui.NavRevision.Add_Checked({ $script:Gui.Ui.PageRevision.Visibility = 'Visible'; $script:Gui.Ui.PageTools.Visibility = 'Collapsed' })
-    $ui.NavTools.Add_Checked({ $script:Gui.Ui.PageRevision.Visibility = 'Collapsed'; $script:Gui.Ui.PageTools.Visibility = 'Visible' })
+    $ui.NavRevision.Add_Checked({ Show-GuiPage 'PageRevision' })
+    $ui.NavTools.Add_Checked({ Show-GuiPage 'PageTools' })
+    $ui.NavLive.Add_Checked({ Show-GuiPage 'PageLive'; Update-GuiLive })
+    $ui.NavSettings.Add_Checked({ Show-GuiPage 'PageSettings'; Build-GuiSettings })
+    $ui.SetSave.Add_Click({ Save-GuiSettings })
+    $ui.SetOpenFile.Add_Click({ Start-Process notepad.exe (Join-Path $script:Gui.Root 'config\profil.json') })
+    $ui.SetTestSms.Add_Click({ Test-GuiSms })
+    $ui.SetTestMail.Add_Click({ Test-GuiMail })
     $ui.NavDashboard.Add_Click({ Start-Process (New-Dashboard) })
     $ui.NavReports.Add_Click({ $d = Get-ReportRoot; New-Item -ItemType Directory -Force -Path $d | Out-Null; Start-Process explorer.exe $d })
     $ui.NavInvoices.Add_Click({ $d = Join-Path (Get-ReportRoot) 'factures'; New-Item -ItemType Directory -Force -Path $d | Out-Null; Start-Process explorer.exe $d })
-    $ui.NavSettings.Add_Click({ Start-Process notepad.exe (Join-Path $script:Gui.Root 'config\profil.json') })
+    $ui.NavChrono.Add_Click({ Switch-GuiChrono })
+    Update-GuiDossiers
+    try {
+        $fu = @(Get-FollowUps).Count
+        if ($fu) { $ui.FollowUpsText.Text = (L 'Relances ({0})') -f $fu; $ui.NavFollowUps.Visibility = 'Visible' }
+    } catch { }
+    $ui.NavFollowUps.Add_Click({ $script:Gui.Ui.NavTools.IsChecked = $true; Start-GuiTool -Id 'ate.relances' })
+    $ui.DossierPick.Add_SelectionChanged({ if (-not $script:Gui.Applying) { Set-GuiDossier } })
+    $ui.NotifyClient.Add_Click({ if ($script:Gui.DossierNum) { Start-GuiTool -Id 'ate.pret' -Defaults @{ Dossier = $script:Gui.DossierNum } } })
+    $ui.FixAll.Add_Click({
+        foreach ($cb in $script:Gui.FixBoxes) { $cb.IsChecked = ($cb.Uid -eq 'Sur') }
+        Start-GuiFixRun
+    })
+    $ui.FixApply.Add_Click({ Start-GuiFixRun })
+    $lic = Get-AtelysLicence
+    if ($lic.Mode -ne 'Libre' -and $lic.Mode -ne 'Valide') { $ui.SideShop.Text = "$($ui.SideShop.Text) · $(L $lic.Texte)" }
+    $script:Gui.ChronoDossier = Get-Dossier ''
+    $script:Gui.ChronoTick = 0
+    Update-GuiChrono
     $ui.ToolSearch.Add_TextChanged({ Update-GuiToolFilter })
 
     $script:Gui.Applying = $true
@@ -650,7 +747,11 @@ function Show-AtelysGui {
 
     $timer = New-Object System.Windows.Threading.DispatcherTimer
     $timer.Interval = [TimeSpan]::FromMilliseconds(500)
-    $timer.Add_Tick({ Read-GuiProgress })
+    $timer.Add_Tick({
+        Read-GuiProgress
+        $script:Gui.ChronoTick++
+        if ($script:Gui.ChronoTick % 10 -eq 0) { Update-GuiChrono; if ($script:Gui.Ui.PageLive.Visibility -eq 'Visible') { Update-GuiLive } }
+    })
     $timer.Start()
 
     # La carte du PC se remplit une fois la fenêtre affichée (elle reste réactive)
@@ -674,6 +775,30 @@ function Show-AtelysGui {
     $timer.Stop()
 }
 
+# ======================================================================== chronomètre
+function Update-GuiChrono {
+    $d = $script:Gui.ChronoDossier
+    $t = $script:Gui.Ui.ChronoText
+    if (-not $d) { $t.Text = L 'Chronomètre'; return }
+    $run = Test-DossierChronoRunning $d
+    $name = [string]$d.Client
+    if ($name.Length -gt 14) { $name = $name.Substring(0, 13) + '…' }
+    $t.Text = "$(Format-Minutes (Get-DossierMinutes $d)) · $name"
+    $t.Foreground = if ($run) { [Windows.Media.Brushes]::LightGreen } else { [Windows.Media.Brushes]::White }
+    $script:Gui.Ui.ChronoIcon.Text = if ($run) { [string][char]0xE769 } else { [string][char]0xE768 }
+}
+
+function Switch-GuiChrono {
+    $d = Get-Dossier ''
+    if (-not $d) {
+        [System.Windows.MessageBox]::Show((L 'Aucun dossier : créez d''abord une fiche de prise en charge (Boîte à outils › Atelier).'), 'Atelys') | Out-Null
+        return
+    }
+    if (Test-DossierChronoRunning $d) { [void](Stop-DossierChrono $d) } else { [void](Start-DossierChrono $d) }
+    $script:Gui.ChronoDossier = Get-Dossier $d.Numero
+    Update-GuiChrono
+}
+
 # ======================================================================== préparation
 function Get-GuiPresetName {
     foreach ($m in 'ModeRapide', 'ModeComplet', 'ModeAudit', 'ModeRevente', 'ModeNeuf') {
@@ -682,16 +807,44 @@ function Get-GuiPresetName {
     return 'Personnalisé'
 }
 
+function Set-GuiSymptom {
+    $ui = $script:Gui.Ui
+    $i = $ui.Symptom.SelectedIndex
+    if ($i -le 0) { $script:Gui.Symptom = ''; $ui.SymptomHint.Visibility = 'Collapsed'; return }
+    $s = @(Get-Symptoms)[$i - 1]
+    $script:Gui.Symptom = [string]$s.Nom
+    $script:Gui.Applying = $true
+    foreach ($m in 'ModeRapide', 'ModeComplet', 'ModeAudit', 'ModeRevente', 'ModeNeuf') { $ui[$m].IsChecked = $false }
+    $ids = @(Edit-TaskListForProfile -TaskList (Get-AtelysTasks -Ids @($s.Taches)) -Profile ([string]$ui.ClientType.SelectedItem) | ForEach-Object { $_.Id })
+    foreach ($id in $script:Gui.Boxes.Keys) { $script:Gui.Boxes[$id].IsChecked = ($ids -contains $id) }
+    $script:Gui.Applying = $false
+    ($ui.Start.Content.Children | Select-Object -Last 1).Text = L 'Lancer le dépannage'
+    $tools = @(@($s.Outils) | ForEach-Object { $t = Get-Tools -Id $_ | Select-Object -First 1; if ($t) { L $t.Name } })
+    $hint = ((L '{0} tâches ciblées.') -f $ids.Count)
+    if ($tools.Count) { $hint += ' ' + (L 'Outils utiles ensuite :') + ' ' + ($tools -join ' · ') + '.' }
+    if (@($s.Pistes).Count) { $hint += "`n" + (L 'Pistes :') + "`n• " + ((@($s.Pistes) | ForEach-Object { L $_ }) -join "`n• ") }
+    $ui.SymptomHint.Text = $hint
+    $ui.SymptomHint.Visibility = 'Visible'
+    Update-GuiSelection
+}
+
 function Set-GuiPreset {
     $name = Get-GuiPresetName
     if ($name -eq 'Personnalisé') { Update-GuiSelection; return }
+    if ($script:Gui.Ui.Symptom.SelectedIndex -gt 0) {
+        $script:Gui.Applying = $true
+        $script:Gui.Ui.Symptom.SelectedIndex = 0
+        $script:Gui.Applying = $false
+        $script:Gui.Symptom = ''
+        $script:Gui.Ui.SymptomHint.Visibility = 'Collapsed'
+    }
     $script:Gui.Applying = $true
     $ids = @(Edit-TaskListForProfile -TaskList (Get-AtelysTasks -Preset $name) -Profile ([string]$script:Gui.Ui.ClientType.SelectedItem) | ForEach-Object { $_.Id })
     if ($script:Gui.Ui.Pack.SelectedIndex -gt 0) { $ids += 'install.pack' }
     foreach ($id in $script:Gui.Boxes.Keys) { $script:Gui.Boxes[$id].IsChecked = ($ids -contains $id) }
     $script:Gui.Applying = $false
     $label = @{ Rapide = 'Lancer la révision'; Complet = 'Lancer la révision'; Audit = 'Lancer l''audit'; Revente = 'Préparer la revente'; MiseEnService = 'Préparer le PC' }[$name]
-    ($script:Gui.Ui.Start.Content.Children | Select-Object -Last 1).Text = $label
+    ($script:Gui.Ui.Start.Content.Children | Select-Object -Last 1).Text = L $label
     Update-GuiSelection
 }
 
@@ -704,7 +857,7 @@ function Update-GuiSelection {
         $script:Gui.Applying = $false
     }
     $n = @($script:Gui.Boxes.Values | Where-Object { $_.IsChecked }).Count
-    $script:Gui.Ui.CustomizeText.Text = "Personnaliser les $n tâches"
+    $script:Gui.Ui.CustomizeText.Text = (L 'Personnaliser les {0} tâches') -f $n
 }
 
 # ======================================================================== intervention en cours
@@ -785,14 +938,17 @@ function Start-GuiRun {
     $ids = @($tasks | ForEach-Object { $_.Id })
     if (-not $ids.Count) { [System.Windows.MessageBox]::Show('Choisissez un mode ou cochez au moins une tâche.', 'Atelys') | Out-Null; return }
     $preset = Get-GuiPresetName
-    $msg = "Lancer $($ids.Count) tâche(s) en mode $(Get-ModeLabel $preset)"
-    if ($ui.DryRun.IsChecked) { $msg += ' (simulation, rien ne sera modifié)' }
-    $msg += " ?`n`nBranchez le portable sur secteur et fermez les navigateurs du client."
+    $modeTxt = if ($preset -eq 'Personnalisé' -and $script:Gui.Symptom) { Get-SymptomLabel $script:Gui.Symptom } else { Get-ModeLabel $preset }
+    $msg = (L 'Lancer {0} tâche(s) en mode {1}') -f $ids.Count, (L $modeTxt)
+    if ($ui.DryRun.IsChecked) { $msg += ' ' + (L '(simulation, rien ne sera modifié)') }
+    $msg += " ?`n`n" + (L 'Branchez le portable sur secteur et fermez les navigateurs du client.')
     if ([System.Windows.MessageBox]::Show($msg, 'Atelys', 'YesNo', 'Question') -ne 'Yes') { return }
 
     $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $script:Gui.Root 'Atelys.ps1')`"",
         '-Auto', '-Taches', ($ids -join ','), '-Technicien', "`"$($ui.Technician.Text)`"")
     if ($preset -ne 'Personnalisé') { $argList += @('-Mode', $preset) }
+    elseif ($script:Gui.Symptom) { $argList += @('-Symptome', "`"$($script:Gui.Symptom)`"") }
+    if ($script:Gui.DossierNum) { $argList += @('-Dossier', $script:Gui.DossierNum) }
     if ($ui.DryRun.IsChecked) { $argList += '-Simulation' }
     if (-not $ui.AutoReboot.IsChecked) { $argList += '-SansRedemarrage' }
     if ($ui.Client.Text.Trim()) { $argList += @('-Client', "`"$($ui.Client.Text.Trim())`"") }
@@ -824,13 +980,15 @@ function Start-GuiRun {
     $ui.Log.Clear()
     $ui.FindPanel.Children.Clear()
     $ui.FindEmpty.Visibility = 'Visible'
+    $ui.FixCard.Visibility = 'Collapsed'
     foreach ($t in 'TileFreed', 'TileUpdates', 'TileThreats') { $ui[$t].Text = '0' }
     $ui.TileFreed.Text = '0 o'; $ui.TileTemp.Text = '—'
     Set-GuiSteps -Stages @($tasks | ForEach-Object { $_.StageName } | Select-Object -Unique)
     Set-GuiRing 0
     $who = if ($ui.Client.Text.Trim()) { " · $($ui.Client.Text.Trim())" } else { '' }
-    $ui.RunTitle.Text = "$(Get-ModeLabel $preset)$who" + $(if ($ui.DryRun.IsChecked) { ' (simulation)' } else { '' })
-    $ui.RunStatus.Text = 'Démarrage…'
+    $runLabel = if ($preset -eq 'Personnalisé' -and $script:Gui.Symptom) { L (Get-SymptomLabel $script:Gui.Symptom) } else { L (Get-ModeLabel $preset) }
+    $ui.RunTitle.Text = "$runLabel$who" + $(if ($ui.DryRun.IsChecked) { ' (simulation)' } else { '' })
+    $ui.RunStatus.Text = L 'Démarrage…'
     $ui.Stop.Visibility = 'Visible'
     $ui.DonePanel.Visibility = 'Collapsed'
     $ui.PrepPanel.Visibility = 'Collapsed'
@@ -851,13 +1009,349 @@ function Stop-GuiRun {
     & taskkill.exe /PID $p.Id /T /F | Out-Null
     Add-GuiLog '— Arrêt demandé par le technicien —'
     Reset-GuiControls
-    if ($script:Gui.RunKind -eq 'tool') { $script:Gui.Ui.ToolStatus.Text = 'Arrêté.' } else { $script:Gui.Ui.RunStatus.Text = 'Arrêté par le technicien.' }
+    if ($script:Gui.RunKind -eq 'tool') { $script:Gui.Ui.ToolStatus.Text = L 'Arrêté.' } else { $script:Gui.Ui.RunStatus.Text = L 'Arrêté par le technicien.' }
 }
 
 function Reset-GuiControls {
     $ui = $script:Gui.Ui
     $ui.Stop.Visibility = 'Collapsed'
     $ui.DonePanel.Visibility = 'Visible'
+}
+
+# ======================================================================== pages
+function Show-GuiPage {
+    param([string]$Name)
+    foreach ($p in 'PageRevision', 'PageTools', 'PageLive', 'PageSettings') {
+        $script:Gui.Ui[$p].Visibility = if ($p -eq $Name) { 'Visible' } else { 'Collapsed' }
+    }
+}
+
+# ---------------------------------------------------------------- atelier en direct
+function Update-GuiLive {
+    $ui = $script:Gui.Ui
+    $ui.LiveList.Children.Clear()
+    if (-not (Get-LiveFolder)) {
+        $ui.LiveHint.Text = L 'Indiquez un dossier partagé (NAS, partage réseau) dans Réglages › Votre atelier › Dossier partagé : chaque PC en révision y publiera son avancement.'
+        return
+    }
+    $items = @(Get-LiveStatuses)
+    $ui.LiveHint.Text = (L '{0} PC suivi(s) — mis à jour toutes les 5 secondes.') -f $items.Count
+    foreach ($s in $items) {
+        $card = New-Object System.Windows.Controls.Border
+        $card.Style = $script:Gui.Win.FindResource('Card'); $card.Width = 300; $card.Margin = '0,0,14,14'
+        $st = New-Object System.Windows.Controls.StackPanel
+        $color = switch ($s.Etat) { 'Terminé' { '#0F6E56' } 'Redémarrage' { '#9A5B07' } default { '#0C447C' } }
+        $age = [int]((Get-Date) - [datetime]$s.MisAJour).TotalMinutes
+        $stale = ($s.Etat -ne 'Terminé' -and $age -ge 15)
+        [void]$st.Children.Add((New-GuiText -Text ([string]$s.Ordinateur) -Size 15 -Bold))
+        $who = @([string]$s.Client, [string]$s.Dossier) | Where-Object { $_ }
+        if ($who) { [void]$st.Children.Add((New-GuiText -Text ($who -join ' · ') -Color '#475467' -Size 12.5)) }
+        $etat = if ($stale) { (L 'Sans nouvelles depuis {0} min') -f $age } else { L ([string]$s.Etat) }
+        [void]$st.Children.Add((New-GuiText -Text ("$etat · $(L ([string]$s.Mode))") -Color $(if ($stale) { '#C2362F' } else { $color }) -Size 12.5 -Bold))
+        $pb = New-Object System.Windows.Controls.ProgressBar
+        $pb.Height = 8; $pb.Margin = '0,8,0,6'; $pb.Maximum = [Math]::Max(1, [int]$s.Total); $pb.Value = [int]$s.Index
+        $pb.Foreground = New-GuiBrush '#1D9E75'
+        [void]$st.Children.Add($pb)
+        if ($s.Tache) { $t = New-GuiText -Text ("$(L ([string]$s.Tache)) ($($s.Index)/$($s.Total))") -Color '#667085' -Size 12; $t.TextWrapping = 'Wrap'; [void]$st.Children.Add($t) }
+        $pts = @()
+        if ([int]$s.Critiques) { $pts += (L '{0} critique(s)') -f $s.Critiques }
+        if ([int]$s.Attention) { $pts += (L '{0} à surveiller') -f $s.Attention }
+        if ($pts.Count) { [void]$st.Children.Add((New-GuiText -Text ($pts -join ' · ') -Color $(if ([int]$s.Critiques) { '#C2362F' } else { '#9A5B07' }) -Size 12)) }
+        [void]$st.Children.Add((New-GuiText -Text ((L 'Commencé à {0}, technicien : {1}') -f ([datetime]$s.Debut).ToString('HH:mm'), $s.Technicien) -Color '#98A2B3' -Size 11.5))
+        if ($s.Etat -eq 'Terminé' -and $s.Rapport) {
+            $b = New-Object System.Windows.Controls.Button
+            $b.Style = $script:Gui.Win.FindResource('Link'); $b.Content = L 'Ouvrir le rapport'; $b.Tag = [string]$s.Rapport; $b.HorizontalAlignment = 'Left'
+            $b.Add_Click({ param($src, $ea) if (Test-Path ([string]$src.Tag)) { Start-Process ([string]$src.Tag) } })
+            [void]$st.Children.Add($b)
+        }
+        $card.Child = $st
+        [void]$ui.LiveList.Children.Add($card)
+    }
+}
+
+# ---------------------------------------------------------------- réglages
+$script:SettingsFields = @(
+    @{ S = 'Votre atelier' },
+    @{ K = 'Atelier.Nom'; L = 'Nom de l''atelier' }, @{ K = 'Atelier.Telephone'; L = 'Téléphone' }, @{ K = 'Atelier.Email'; L = 'E-mail' },
+    @{ K = 'Atelier.Site'; L = 'Site web' }, @{ K = 'Atelier.Horaires'; L = 'Horaires (repris dans les SMS)' },
+    @{ K = 'Atelier.Logo'; L = 'Logo (PNG, JPG ou SVG)'; T = 'file' },
+    @{ K = 'Atelier.LienAvis'; L = 'Lien pour laisser un avis (QR code du compte rendu)'; H = 'Google : fiche d''établissement › Demander des avis' },
+    @{ K = 'Atelier.FormatEtiquette'; L = 'Format des étiquettes (mm)'; T = 'choice'; C = @('62x29', '89x36', '54x25', '102x51') },
+    @{ K = 'Atelier.DossierPartage'; L = 'Dossier partagé pour « Atelier en direct »'; T = 'folder'; H = 'Ex. \\NAS\Atelys : chaque PC en révision y publie son avancement' },
+    @{ K = 'Atelier.ChronoAuto'; L = 'Démarrer le chronomètre du dossier au lancement d''une révision'; T = 'bool' },
+    @{ K = 'Atelier.Conseils'; L = 'Conseils au client (un par ligne, 3 au plus)'; T = 'list' },
+    @{ K = 'Atelier.ConditionsDepot'; L = 'Conditions du bon de dépôt (vide = texte par défaut)'; T = 'multi' },
+    @{ S = 'Entreprise et facturation' },
+    @{ K = 'Entreprise.RaisonSociale'; L = 'Raison sociale' }, @{ K = 'Entreprise.Adresse'; L = 'Adresse' }, @{ K = 'Entreprise.SIRET'; L = 'SIRET' },
+    @{ K = 'Entreprise.TVAIntracom'; L = 'N° de TVA intracommunautaire' }, @{ K = 'Entreprise.FranchiseTVA'; L = 'Franchise en base de TVA (micro-entreprise)'; T = 'bool' },
+    @{ K = 'Entreprise.IBAN'; L = 'IBAN (sur les factures)' }, @{ K = 'Entreprise.PrefixeFacture'; L = 'Préfixe des factures' },
+    @{ K = 'Entreprise.Mentions'; L = 'Mentions légales des factures'; T = 'multi' },
+    @{ K = 'Devis.TVA'; L = 'Taux de TVA (%)'; T = 'number' }, @{ K = 'Devis.Devise'; L = 'Devise' },
+    @{ K = 'Devis.TauxHoraire'; L = 'Taux horaire HT (main d''œuvre au temps passé ; 0 = non facturée)'; T = 'number' },
+    @{ K = 'Devis.ArrondiMinutes'; L = 'Arrondi du temps facturé (minutes)'; T = 'number' },
+    @{ S = 'E-mail (envoi des comptes rendus)' },
+    @{ K = 'Email.Serveur'; L = 'Serveur SMTP'; H = 'Ex. smtp.gmail.com, ssl0.ovh.net, smtp.office365.com' }, @{ K = 'Email.Port'; L = 'Port'; T = 'number' },
+    @{ K = 'Email.Ssl'; L = 'Connexion chiffrée (SSL/TLS)'; T = 'bool' }, @{ K = 'Email.Utilisateur'; L = 'Identifiant' },
+    @{ K = 'Email.MotDePasse'; L = 'Mot de passe (Gmail : mot de passe d''application)'; T = 'password' },
+    @{ K = 'Email.Expediteur'; L = 'Adresse de l''expéditeur' }, @{ K = 'Email.Objet'; L = 'Objet des comptes rendus' },
+    @{ S = 'SMS' },
+    @{ K = 'Sms.Url'; L = 'Adresse de l''API de votre fournisseur'; H = 'Variables : {numero} {numero_plus} {message} {expediteur}. Exemples dans « Fichier complet ».' },
+    @{ K = 'Sms.Methode'; L = 'Méthode'; T = 'choice'; C = @('POST', 'GET') }, @{ K = 'Sms.Entetes'; L = 'En-têtes (JSON, ex. {"api-key": "…"})'; T = 'json' },
+    @{ K = 'Sms.Corps'; L = 'Corps de la requête'; T = 'multi' }, @{ K = 'Sms.Expediteur'; L = 'Nom de l''expéditeur' }, @{ K = 'Sms.Indicatif'; L = 'Indicatif du pays' },
+    @{ K = 'Sms.MessagePret'; L = 'Message « c''est prêt »'; T = 'multi'; H = 'Variables : {client} {materiel} {dossier} {montant} {atelier} {horaires} {telephone}' },
+    @{ K = 'Sms.MessageAvis'; L = 'Message de demande d''avis (3 jours après)'; T = 'multi'; H = '{lienavis} = votre lien d''avis' },
+    @{ K = 'Sms.MessageRevision'; L = 'Message de rappel de révision (12 mois après)'; T = 'multi' },
+    @{ S = 'Général' },
+    @{ K = 'Langue'; L = 'Langue de l''interface et du compte rendu client'; T = 'choice'; C = @('fr', 'en') },
+    @{ K = 'Mesures.Ressenti'; L = 'Test de ressenti avant / après (30 s au début et à la fin)'; T = 'bool' },
+    @{ K = 'Ia.Cle'; L = 'Clé d''API Anthropic (avis de l''IA sur les cas difficiles)'; T = 'password' },
+    @{ K = 'Ia.Modele'; L = 'Modèle'; T = 'choice'; C = @('claude-sonnet-5-5', 'claude-opus-5-5', 'claude-haiku-5-5') }
+)
+
+function Get-ConfigValue {
+    param($Obj, [string]$Path)
+    $cur = $Obj
+    foreach ($part in $Path -split '\.') {
+        if ($null -eq $cur -or -not $cur.PSObject.Properties[$part]) { return $null }
+        $cur = $cur.$part
+    }
+    return $cur
+}
+
+function Set-ConfigValue {
+    param($Obj, [string]$Path, $Value)
+    $parts = $Path -split '\.'
+    $cur = $Obj
+    for ($i = 0; $i -lt $parts.Count - 1; $i++) {
+        if (-not $cur.PSObject.Properties[$parts[$i]]) { $cur | Add-Member -NotePropertyName $parts[$i] -NotePropertyValue ([pscustomobject]@{}) }
+        $cur = $cur.($parts[$i])
+    }
+    $cur | Add-Member -NotePropertyName $parts[-1] -NotePropertyValue $Value -Force
+}
+
+function Build-GuiSettings {
+    $ui = $script:Gui.Ui
+    $ui.SettingsForm.Children.Clear()
+    $script:Gui.SetCtl = @{}
+    $cfg = $script:Ctx.Config
+    $card = $null; $grid = $null
+    foreach ($f in $script:SettingsFields) {
+        if ($f.ContainsKey('S')) {
+            $card = New-Object System.Windows.Controls.Border
+            $card.Style = $script:Gui.Win.FindResource('Card'); $card.Margin = '0,0,0,16'
+            $grid = New-Object System.Windows.Controls.StackPanel
+            [void]$grid.Children.Add((New-GuiText -Text (L $f.S) -Size 15 -Bold))
+            $card.Child = $grid
+            [void]$ui.SettingsForm.Children.Add($card)
+            continue
+        }
+        $v = Get-ConfigValue $cfg $f.K
+        $type = if ($f.ContainsKey('T')) { $f.T } else { 'text' }
+        $row = New-Object System.Windows.Controls.StackPanel
+        $row.Margin = '0,10,0,0'
+        if ($f.ContainsKey('H')) { $row.ToolTip = L $f.H }
+        if ($type -ne 'bool') { [void]$row.Children.Add((New-GuiText -Text (L $f.L) -Color '#475467' -Size 12.5)) }
+        $ctl = $null
+        switch ($type) {
+            'bool' { $ctl = New-Object System.Windows.Controls.CheckBox; $ctl.Content = L $f.L; $ctl.IsChecked = [bool]$v }
+            'choice' {
+                $ctl = New-Object System.Windows.Controls.ComboBox; $ctl.IsEditable = $true; $ctl.Height = 34
+                foreach ($c in $f.C) { [void]$ctl.Items.Add($c) }
+                $ctl.Text = [string]$v
+            }
+            'password' { $ctl = New-Object System.Windows.Controls.PasswordBox; $ctl.Password = [string]$v; $ctl.Height = 34; $ctl.Padding = '8,6' }
+            default {
+                $ctl = New-Object System.Windows.Controls.TextBox
+                $ctl.Style = $script:Gui.Win.FindResource('Field')
+                if ($type -eq 'list') { $ctl.Text = (@($v) | Where-Object { $_ }) -join "`r`n" }
+                elseif ($type -eq 'json') { $ctl.Text = if ($null -ne $v) { ConvertTo-Json $v -Compress -Depth 5 } else { '' } }
+                else { $ctl.Text = [string]$v }
+                if ($type -in 'multi', 'list', 'json') { $ctl.AcceptsReturn = $true; $ctl.TextWrapping = 'Wrap'; $ctl.Height = 64; $ctl.VerticalContentAlignment = 'Top' }
+            }
+        }
+        if ($type -in 'file', 'folder') {
+            $dp = New-Object System.Windows.Controls.DockPanel
+            $b = New-Object System.Windows.Controls.Button
+            $b.Style = $script:Gui.Win.FindResource('Secondary'); $b.Content = L 'Parcourir'; $b.Margin = '8,0,0,0'; $b.Tag = $type
+            [System.Windows.Controls.DockPanel]::SetDock($b, 'Right')
+            $target = $ctl
+            $b.Add_Click({
+                param($src, $ea)
+                Add-Type -AssemblyName System.Windows.Forms
+                $tb = $src.Parent.Children | Where-Object { $_ -is [System.Windows.Controls.TextBox] } | Select-Object -First 1
+                if ([string]$src.Tag -eq 'file') {
+                    $d = New-Object System.Windows.Forms.OpenFileDialog; $d.Filter = 'Images|*.png;*.jpg;*.jpeg;*.svg'
+                    if ($d.ShowDialog() -eq 'OK') { $tb.Text = $d.FileName }
+                } else {
+                    $d = New-Object System.Windows.Forms.FolderBrowserDialog
+                    if ($d.ShowDialog() -eq 'OK') { $tb.Text = $d.SelectedPath }
+                }
+            }.GetNewClosure())
+            [void]$dp.Children.Add($b); [void]$dp.Children.Add($ctl)
+            [void]$row.Children.Add($dp)
+        }
+        else { [void]$row.Children.Add($ctl) }
+        $script:Gui.SetCtl[$f.K] = @{ Ctl = $ctl; T = $type }
+        [void]$grid.Children.Add($row)
+    }
+    $ui.SetStatus.Text = L 'Enregistrés dans config\profil.json. Survolez un champ pour une aide.'
+}
+
+function Save-GuiSettings {
+    $ui = $script:Gui.Ui
+    $root = $script:Gui.Root
+    $pf = Join-Path $root 'config\profil.json'
+    $prof = if (Test-Path $pf) { Get-Content $pf -Raw -Encoding UTF8 | ConvertFrom-Json } else { [pscustomobject]@{} }
+    $def = Get-Content (Join-Path $root 'config\defaut.json') -Raw -Encoding UTF8 | ConvertFrom-Json
+    $errors = @()
+    foreach ($k in $script:Gui.SetCtl.Keys) {
+        $e = $script:Gui.SetCtl[$k]; $c = $e.Ctl
+        $val = switch ($e.T) {
+            'bool' { [bool]$c.IsChecked }
+            'password' { $c.Password }
+            'choice' { $c.Text }
+            'number' {
+                $n = 0.0
+                if ([double]::TryParse(($c.Text -replace ',', '.'), [Globalization.NumberStyles]::Float, [Globalization.CultureInfo]::InvariantCulture, [ref]$n)) { $n } else { $errors += $k; $null }
+            }
+            'list' { @($c.Text -split "`r?`n" | ForEach-Object { $_.Trim() } | Where-Object { $_ }) }
+            'json' { if ($c.Text.Trim()) { try { $c.Text | ConvertFrom-Json } catch { $errors += $k; $null } } else { [pscustomobject]@{} } }
+            default { $c.Text }
+        }
+        if ($errors -contains $k) { continue }
+        $old = Get-ConfigValue $prof $k
+        $dv = Get-ConfigValue $def $k
+        $same = (ConvertTo-Json $val -Compress -Depth 5) -eq (ConvertTo-Json $dv -Compress -Depth 5)
+        # Valeur identique au réglage livré et absente du profil : inutile de la recopier
+        if ($same -and $null -eq $old) { continue }
+        Set-ConfigValue $prof $k $val
+    }
+    if ($errors.Count) { [System.Windows.MessageBox]::Show(((L 'Valeur incorrecte : {0}') -f ($errors -join ', ')), 'Atelys') | Out-Null; return }
+    try {
+        if (Test-Path $pf) { Copy-Item $pf "$pf.bak" -Force }
+        [System.IO.File]::WriteAllText($pf, (ConvertTo-Json $prof -Depth 10), (New-Object System.Text.UTF8Encoding $false))
+        Initialize-Atelys -Root $root
+        $ui.SetStatus.Text = (L 'Enregistré à {0}. Copie de l''ancien fichier : profil.json.bak') -f (Get-Date -Format 'HH:mm')
+    }
+    catch { [System.Windows.MessageBox]::Show(((L 'Enregistrement impossible : {0}') -f $_.Exception.Message), 'Atelys') | Out-Null }
+}
+
+function Test-GuiSms {
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    $n = [Microsoft.VisualBasic.Interaction]::InputBox((L 'Numéro de téléphone pour le SMS de test (enregistrez d''abord vos réglages) :'), 'Atelys', '')
+    if (-not $n) { return }
+    try { $r = Send-Sms -To $n -Message ((L 'Test Atelys : les SMS de {0} fonctionnent.') -f [string]$script:Ctx.Config.Atelier.Nom); [System.Windows.MessageBox]::Show($r, 'Atelys') | Out-Null }
+    catch { [System.Windows.MessageBox]::Show(((L 'Échec : {0}') -f $_.Exception.Message), 'Atelys', 'OK', 'Warning') | Out-Null }
+}
+
+function Test-GuiMail {
+    Add-Type -AssemblyName Microsoft.VisualBasic
+    $to = [Microsoft.VisualBasic.Interaction]::InputBox((L 'Adresse pour l''e-mail de test (enregistrez d''abord vos réglages) :'), 'Atelys', [string]$script:Ctx.Config.Atelier.Email)
+    if (-not $to) { return }
+    try {
+        $ok = Send-Mail -To $to -Subject (L 'Test Atelys') -Body (L 'Les e-mails d''Atelys fonctionnent.')
+        [System.Windows.MessageBox]::Show($(if ($ok) { L 'E-mail envoyé.' } else { L 'Réglages SMTP incomplets.' }), 'Atelys') | Out-Null
+    }
+    catch { [System.Windows.MessageBox]::Show(((L 'Échec : {0}') -f $_.Exception.Message), 'Atelys', 'OK', 'Warning') | Out-Null }
+}
+
+# ======================================================================== corrections proposées
+function Show-GuiFixes {
+    param([string]$ReportDir)
+    $ui = $script:Gui.Ui
+    $script:Gui.FixBoxes = @()
+    $ui.FixList.Children.Clear()
+    $all = @(Read-FixProposals $ReportDir)
+    if (-not $all.Count) { $ui.FixCard.Visibility = 'Collapsed'; return }
+    $tags = @{ Sur = @('sûre', '#E1F5EE', '#0F6E56'); AValider = @('à valider', '#FEF3E2', '#9A5B07'); Manuel = @('saisie requise', '#E6F1FB', '#0C447C'); Conseil = @('conseil', '#F2F4F7', '#475467') }
+    $order = @{ Sur = 0; AValider = 1; Manuel = 2; Conseil = 3 }
+    foreach ($p in @($all | Sort-Object { $order[[string]$_.Genre] })) {
+        $t = $tags[[string]$p.Genre]
+        $row = New-Object System.Windows.Controls.DockPanel
+        $row.Margin = '0,4,0,6'
+        $head = New-Object System.Windows.Controls.StackPanel
+        $head.Orientation = 'Horizontal'
+        $name = New-GuiText -Text (L $p.Nom) -Size 13.5 -Bold
+        $badge = New-Object System.Windows.Controls.Border
+        $badge.Background = New-GuiBrush $t[1]; $badge.CornerRadius = '9'; $badge.Padding = '8,1'; $badge.Margin = '8,0,0,0'
+        $badge.Child = New-GuiText -Text (L $t[0]) -Color $t[2] -Size 11
+        [void]$head.Children.Add($name); [void]$head.Children.Add($badge)
+        $body = New-Object System.Windows.Controls.StackPanel
+        [void]$body.Children.Add($head)
+        $why = (@($p.Constats) | Select-Object -First 3 | ForEach-Object { L $_ }) -join ' · '
+        if ($p.PSObject.Properties['Memoire'] -and $p.Memoire) { $why += "  —  $(L $p.Memoire)" }
+        $sub = New-GuiText -Text $why -Color '#667085' -Size 12
+        $sub.TextWrapping = 'Wrap'
+        [void]$body.Children.Add($sub)
+        if ($p.Explication) { $x = New-GuiText -Text (L $p.Explication) -Color '#98A2B3' -Size 11.5; $x.TextWrapping = 'Wrap'; [void]$body.Children.Add($x) }
+        if ($p.Genre -eq 'Sur' -or $p.Genre -eq 'AValider') {
+            $cb = New-Object System.Windows.Controls.CheckBox
+            $cb.IsChecked = ($p.Genre -eq 'Sur'); $cb.Tag = $p.Id; $cb.Uid = [string]$p.Genre
+            $cb.VerticalAlignment = 'Top'; $cb.Margin = '0,2,10,0'
+            [System.Windows.Controls.DockPanel]::SetDock($cb, 'Left')
+            [void]$row.Children.Add($cb)
+            $script:Gui.FixBoxes += $cb
+        }
+        elseif ($p.Genre -eq 'Manuel') {
+            $tool = @(@($p.Actions) | ForEach-Object { ConvertFrom-FixAction $_ } | Where-Object Type -eq 'outil')[0]
+            if ($tool) {
+                $btn = New-Object System.Windows.Controls.Button
+                $btn.Style = $script:Gui.Win.FindResource('Secondary'); $btn.Content = L 'Ouvrir l''outil'; $btn.Tag = $tool.Id
+                $btn.VerticalAlignment = 'Top'; $btn.Margin = '10,0,0,0'
+                [System.Windows.Controls.DockPanel]::SetDock($btn, 'Right')
+                $btn.Add_Click({ param($s, $e) $script:Gui.Ui.NavTools.IsChecked = $true; Start-GuiTool -Id ([string]$s.Tag) })
+                [void]$row.Children.Add($btn)
+            }
+            $sp = New-Object System.Windows.Controls.Border; $sp.Width = 26
+            [System.Windows.Controls.DockPanel]::SetDock($sp, 'Left'); [void]$row.Children.Add($sp)
+        }
+        else { $sp = New-Object System.Windows.Controls.Border; $sp.Width = 26; [System.Windows.Controls.DockPanel]::SetDock($sp, 'Left'); [void]$row.Children.Add($sp) }
+        [void]$row.Children.Add($body)
+        [void]$ui.FixList.Children.Add($row)
+    }
+    $n = @($all | Where-Object { $_.Genre -ne 'Conseil' }).Count
+    $ui.FixTitle.Text = (L 'Corrections proposées ({0})') -f $all.Count
+    $ui.FixAll.IsEnabled = [bool](@($all | Where-Object Genre -eq 'Sur').Count)
+    $ui.FixApply.IsEnabled = [bool]$script:Gui.FixBoxes.Count
+    $ui.FixCard.Visibility = 'Visible'
+}
+
+function Start-GuiFixRun {
+    $g = $script:Gui; $ui = $g.Ui
+    if ($g.Proc -and -not $g.Proc.HasExited) { [System.Windows.MessageBox]::Show((L 'Une opération est déjà en cours.'), 'Atelys') | Out-Null; return }
+    $ids = @($g.FixBoxes | Where-Object { $_.IsChecked } | ForEach-Object { [string]$_.Tag })
+    if (-not $ids.Count) { [System.Windows.MessageBox]::Show((L 'Cochez au moins une correction.'), 'Atelys') | Out-Null; return }
+    $plan = Get-FixPlan -Ids $ids
+    $lines = @($plan.Names | ForEach-Object { '• ' + (L $_) })
+    $msg = ((L 'Appliquer {0} correction(s) ?') -f $ids.Count) + "`n`n" + ($lines -join "`n") + "`n`n" + (L 'Un nouveau rapport « Corrections » sera produit.')
+    if ([System.Windows.MessageBox]::Show($msg, 'Atelys', 'YesNo', 'Question') -ne 'Yes') { return }
+    $argList = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $g.Root 'Atelys.ps1')`"",
+        '-Auto', '-SansMiseAJour', '-Corriger', ($ids -join ','), '-Technicien', "`"$($ui.Technician.Text)`"")
+    if ($ui.Client.Text.Trim()) { $argList += @('-Client', "`"$($ui.Client.Text.Trim())`"") }
+    if (-not $ui.AutoReboot.IsChecked) { $argList += '-SansRedemarrage' }
+    $g.ProgressFile = Join-Path $env:TEMP ("atelys-{0}.jsonl" -f (Get-Date -Format 'yyyyMMddHHmmss'))
+    New-Item -ItemType File -Force -Path $g.ProgressFile | Out-Null
+    $argList += @('-FichierProgression', "`"$($g.ProgressFile)`"")
+    $g.Offset = [int64]0; $g.Report = ''; $g.Done = $false; $g.RunKind = 'revision'; $g.CurrentStage = ''
+    $ui.Log.Clear()
+    $ui.FindPanel.Children.Clear()
+    $ui.FindEmpty.Visibility = 'Visible'
+    $ui.FixCard.Visibility = 'Collapsed'
+    foreach ($t in 'TileUpdates', 'TileThreats') { $ui[$t].Text = '0' }
+    $ui.TileFreed.Text = '0 o'; $ui.TileTemp.Text = '—'
+    $stages = @()
+    if ($plan.Tools.Count) { $stages += 'Corrections' }
+    $stages += @($plan.Tasks | ForEach-Object { $_.StageName } | Select-Object -Unique)
+    Set-GuiSteps -Stages $stages
+    Set-GuiRing 0
+    $who = if ($ui.Client.Text.Trim()) { " · $($ui.Client.Text.Trim())" } else { '' }
+    $ui.RunTitle.Text = (L 'Corrections') + $who
+    $ui.RunStatus.Text = L 'Démarrage…'
+    $ui.Stop.Visibility = 'Visible'
+    $ui.DonePanel.Visibility = 'Collapsed'
+    $exe = Join-Path $PSHOME 'powershell.exe'
+    if (-not (Test-Path $exe)) { $exe = (Get-Process -Id $PID).Path }
+    $g.Proc = Start-Process -FilePath $exe -ArgumentList $argList -WindowStyle Hidden -PassThru
 }
 
 # ======================================================================== boîte à outils
@@ -879,7 +1373,7 @@ function Build-GuiToolCards {
         $ic = New-GuiText -Text $g -Color '#1D9E75' -Size 17 -Glyph
         $ic.Margin = '0,0,10,0'
         [void]$head.Children.Add($ic)
-        [void]$head.Children.Add((New-GuiText -Text $cat -Size 15 -Bold))
+        [void]$head.Children.Add((New-GuiText -Text (L $cat) -Size 15 -Bold))
         [void]$head.Children.Add((New-GuiText -Text "  $($tools.Count)" -Color '#98A2B3' -Size 12))
         [void]$sp.Children.Add($head)
         $wrap = New-Object System.Windows.Controls.WrapPanel
@@ -887,14 +1381,14 @@ function Build-GuiToolCards {
         foreach ($t in $tools) {
             $b = New-Object System.Windows.Controls.Button
             $b.Style = $script:Gui.Win.FindResource('Chip')
-            $label = $t.Name
+            $label = L $t.Name
             if ($t.Confirm) { $label += '  ⚠' }
             $b.Content = $label
             $b.Tag = $t.Id
-            $b.ToolTip = $t.Description
+            $b.ToolTip = L $t.Description
             $b.Add_Click({ param($src, $ea) Start-GuiTool -Id ([string]$src.Tag) })
             [void]$wrap.Children.Add($b)
-            $chips += @{ Button = $b; Text = ("$($t.Name) $($t.Description)").ToLower() }
+            $chips += @{ Button = $b; Text = ("$($t.Name) $($t.Description) $(L $t.Name)").ToLower() }
         }
         [void]$sp.Children.Add($wrap)
         $card.Child = $sp
@@ -916,8 +1410,37 @@ function Update-GuiToolFilter {
     }
 }
 
+function Update-GuiDossiers {
+    $ui = $script:Gui.Ui
+    $script:Gui.Applying = $true
+    $ui.DossierPick.Items.Clear()
+    [void]$ui.DossierPick.Items.Add((L '— Aucun dossier —'))
+    $script:Gui.DossierList = @()
+    try { $script:Gui.DossierList = @(Get-OpenDossiers) } catch { }
+    foreach ($d in $script:Gui.DossierList) { [void]$ui.DossierPick.Items.Add("$($d.Numero) · $($d.Client) · $($d.Materiel) · $(L $d.Statut)") }
+    $ui.DossierPick.SelectedIndex = 0
+    $script:Gui.Applying = $false
+    # PC déjà rattaché à un dossier : on le choisit d'office
+    $key = ''
+    try { $key = Get-MachineKey } catch { }
+    for ($i = 0; $i -lt $script:Gui.DossierList.Count; $i++) {
+        $d = $script:Gui.DossierList[$i]
+        if ($d.PSObject.Properties['Ordinateur'] -and $d.Ordinateur -eq $key) { $ui.DossierPick.SelectedIndex = $i + 1; break }
+    }
+}
+
+function Set-GuiDossier {
+    $ui = $script:Gui.Ui
+    $i = $ui.DossierPick.SelectedIndex
+    if ($i -le 0) { $script:Gui.DossierNum = ''; return }
+    $d = $script:Gui.DossierList[$i - 1]
+    $script:Gui.DossierNum = [string]$d.Numero
+    $ui.Client.Text = [string]$d.Client
+    if ($d.Email -and -not $ui.ClientEmail.Text.Trim()) { $ui.ClientEmail.Text = [string]$d.Email }
+}
+
 function Start-GuiTool {
-    param([string]$Id)
+    param([string]$Id, [hashtable]$Defaults = @{})
     $g = $script:Gui
     if ($g.Proc -and -not $g.Proc.HasExited) {
         [System.Windows.MessageBox]::Show('Une opération est déjà en cours : attendez sa fin ou arrêtez-la.', 'Atelys') | Out-Null
@@ -931,7 +1454,7 @@ function Start-GuiTool {
     foreach ($i in $tool.Inputs) {
         $q = [string]$i.Prompt
         if ($i.ContainsKey('Choices') -and $i.Choices) { $q += "`n`nChoix possibles : $($i.Choices -join ' / ')" }
-        $def = if ($i.ContainsKey('Default')) { [string]$i.Default } else { '' }
+        $def = if ($Defaults.ContainsKey($i.Name)) { [string]$Defaults[$i.Name] } elseif ($i.ContainsKey('Default')) { [string]$i.Default } else { '' }
         $params[$i.Name] = [Microsoft.VisualBasic.Interaction]::InputBox($q, $tool.Name, $def)
     }
     $g.RunKind = 'tool'
@@ -996,7 +1519,7 @@ function Read-GuiProgress {
                     $g.StageStart = Get-Date
                     Set-GuiStepState -Stage $g.CurrentStage -State current
                 }
-                $ui.RunStatus.Text = "$($ev.name) — tâche $($ev.index) sur $($ev.total)"
+                $ui.RunStatus.Text = "$(L $ev.name) — " + ((L 'tâche {0} sur {1}') -f $ev.index, $ev.total)
                 Set-GuiRing (100 * ($ev.index - 1) / [Math]::Max(1, $ev.total))
             }
             'stat' {
@@ -1007,15 +1530,17 @@ function Read-GuiProgress {
                 if ($ev.temp) { $ui.TileTemp.Text = "$($ev.temp) °C" }
             }
             'finding' { Add-GuiFinding -Severity $ev.sev -Title $ev.title -Sub $ev.sub }
-            'reboot' { $ui.RunStatus.Text = 'Redémarrage du PC… Atelys reprendra seul après l''ouverture de session.' }
+            'reboot' { $ui.RunStatus.Text = L 'Redémarrage du PC… Atelys reprendra seul après l''ouverture de session.' }
             'done' {
                 $g.Done = $true
                 $g.Report = $ev.report
                 if ($g.CurrentStage) { Set-GuiStepState -Stage $g.CurrentStage -State done -Right 'terminé' }
                 Set-GuiRing 100
-                $ui.RunStatus.Text = if ($ev.reboot) { 'Terminé — un redémarrage est nécessaire pour finir les mises à jour.' } else { 'Terminé. Le rapport et le compte rendu client sont prêts.' }
+                $ui.RunStatus.Text = if ($ev.reboot) { L 'Terminé — un redémarrage est nécessaire pour finir les mises à jour.' } else { L 'Terminé. Le rapport et le compte rendu client sont prêts.' }
                 Reset-GuiControls
                 $g.RunKind = ''
+                if ($ev.report) { Show-GuiFixes -ReportDir (Split-Path ([string]$ev.report)) }
+                $ui.NotifyClient.Visibility = if ($g.DossierNum -and -not $ui.DryRun.IsChecked) { 'Visible' } else { 'Collapsed' }
             }
             'tooldone' {
                 $g.Done = $true

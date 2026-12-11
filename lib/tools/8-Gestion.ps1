@@ -25,7 +25,8 @@ Register-Tool -Id 'ges.facture' -Category 'Atelier' -Name 'Établir la facture' 
     -Inputs @(@{ Name = 'Dossier'; Prompt = 'Dossier du rapport (vide = dernière intervention)'; Default = '' },
               @{ Name = 'Paiement'; Prompt = 'Mode de paiement'; Default = 'carte'; Choices = @('carte', 'espèces', 'chèque', 'virement') },
               @{ Name = 'Libelle'; Prompt = 'Sans devis : libellé de la prestation (sinon laisser vide)'; Default = '' },
-              @{ Name = 'Prix'; Prompt = 'Sans devis : prix HT'; Default = '' }) `
+              @{ Name = 'Prix'; Prompt = 'Sans devis : prix HT'; Default = '' },
+              @{ Name = 'PriseEnCharge'; Prompt = 'N° de prise en charge ou nom du client (temps passé et coordonnées ; vide = aucun)'; Default = '' }) `
     -Confirm 'Créer une facture numérotée ? (Une facture émise ne se supprime pas : en cas d''erreur, on fait un avoir.)' `
     -Description 'Transforme le devis de l''intervention (devis.json, modifiable avant) en facture numérotée, avec vos mentions légales, et l''ajoute au journal des ventes.' -Action {
     param($p)
@@ -42,7 +43,24 @@ Register-Tool -Id 'ges.facture' -Category 'Atelier' -Name 'Établir la facture' 
         $j = Get-Content $dj -Raw -Encoding UTF8 | ConvertFrom-Json
         $lines = @($j.Lignes); $client = $j.Client; $pc = "$($j.Modele) ($($j.Ordinateur))"; $tvaRate = [double]$j.TVA
     }
-    else { throw 'Aucun devis trouvé : indiquez un libellé et un prix.' }
+    elseif (-not $p.PriseEnCharge) { throw 'Aucun devis trouvé : indiquez un libellé et un prix.' }
+    # Dossier de prise en charge : client, matériel et main d'œuvre au temps passé
+    $dos = $null
+    if ($p.PriseEnCharge) {
+        $dos = Get-Dossier ([string]$p.PriseEnCharge)
+        if (-not $dos) { throw "Dossier introuvable : $($p.PriseEnCharge)" }
+        if (-not $client) { $client = "$($dos.Client)$(if ($dos.Telephone) { " — $($dos.Telephone)" })" }
+        if (-not $pc) { $pc = [string]$dos.Materiel }
+        $rate = [double]$script:Ctx.Config.Devis.TauxHoraire
+        $min = Get-DossierMinutes $dos
+        if ($rate -gt 0 -and $min -gt 0) {
+            $q = [double]$script:Ctx.Config.Devis.ArrondiMinutes
+            if ($q -le 0) { $q = 15 }
+            $billed = [Math]::Ceiling($min / $q) * $q
+            $lines = @($lines) + [pscustomobject]@{ Libelle = "Main d'œuvre : $(Format-Minutes $billed) à $rate $([string]$script:Ctx.Config.Devis.Devise) HT de l'heure"; Prix = [Math]::Round($billed / 60 * $rate, 2) }
+        }
+        if (-not @($lines).Count) { throw 'Rien à facturer : pas de devis, pas de libellé et pas de temps passé (ou taux horaire non réglé).' }
+    }
     if ($ent.FranchiseTVA) { $tvaRate = 0 }
     $num = Get-NextInvoiceNumber
     $cur = [string]$script:Ctx.Config.Devis.Devise
@@ -65,6 +83,7 @@ td,th{padding:9px;border-bottom:1px solid #e4e7ec;text-align:left}.n{text-align:
 <table><tr><th>Désignation</th><th class="n">Montant HT</th></tr>$rows
 <tfoot><tr><td class="n">Total HT</td><td class="n">$(& $f $ht)</td></tr>$tvaRows
 <tr><td class="n">Total TTC</td><td class="n">$(& $f ($ht + $tva))</td></tr></tfoot></table>
+$(if (-not (Test-AtelysLicensed)) { '<p style="color:#B26A00">Document produit avec une version d''évaluation d''Atelys.</p>' })
 <p>Réglée le $(Get-Date -Format 'dd/MM/yyyy') par $(& $e $p.Paiement).</p>
 <div class="m">$(& $e $ent.Mentions)$(if ($ent.IBAN) { "<br>IBAN : $(& $e $ent.IBAN)" })</div>
 </body></html>
@@ -77,6 +96,9 @@ td,th{padding:9px;border-bottom:1px solid #e4e7ec;text-align:left}.n{text-align:
     Add-Content -Path $journal -Encoding UTF8 -Value ('{0};{1};{2};{3};{4};{5};{6}' -f $num, (Get-Date -Format 'dd/MM/yyyy'), ($client -replace ';', ','),
         $ht.ToString('0.00', [Globalization.CultureInfo]::GetCultureInfo('fr-FR')), $tva.ToString('0.00', [Globalization.CultureInfo]::GetCultureInfo('fr-FR')),
         ($ht + $tva).ToString('0.00', [Globalization.CultureInfo]::GetCultureInfo('fr-FR')), $p.Paiement)
+    if ($dos) { $dos | Add-Member -NotePropertyName Facture -NotePropertyValue $num -Force; [void](Save-Dossier $dos) }
+    $pdf = ConvertTo-Pdf -Html $file
+    if ($pdf) { "PDF : $pdf" }
     Start-Process $file
     "Facture $num : $(& $f ($ht + $tva)) TTC — $file"
 }

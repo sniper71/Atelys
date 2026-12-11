@@ -14,7 +14,7 @@ Ce document liste ce qu'il faut régler avant de distribuer Atelys à d'autres t
 - **Licence d'Atelys** : à choisir (propriétaire avec licence par technicien, ou libre).
 - **Atelys Secours** (clé de démarrage) : la distribution Debian, PhotoRec/TestDisk, ntfs-3g et dislocker sont sous GPL. Joindre les licences et rendre le code source disponible (`--source true` dans `secours/live/auto/config`).
 - **Outils téléchargés** : KVRT (Kaspersky), AdwCleaner (Malwarebytes), RustDesk (AGPL), PhotoRec. Vérifier leurs conditions d'usage professionnel et commercial.
-- **Système de licences** : si vous vendez Atelys, prévoir une clé par technicien ou par atelier, vérifiée en ligne au lancement, par exemple avec un service comme Keygen ou Lemon Squeezy.
+- **Système de licences** : intégré (clé par atelier, signée par vous, vérifiée hors ligne, voir « Licence » dans le README). Pour encaisser automatiquement et envoyer la clé après paiement, un service comme Lemon Squeezy ou Paddle peut appeler `outils\licence.ps1` ; la clé privée ne doit jamais quitter votre poste.
 
 ## 4. Les données des clients (RGPD)
 Atelys conserve des données personnelles : noms, e-mails, historique des PC, notes, bons de dépôt, factures.

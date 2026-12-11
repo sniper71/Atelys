@@ -88,6 +88,7 @@ function Show-ConsoleMenu {
         Write-Host "     [4]  Revente       $($count['Revente']) tâches  · fiche acheteur, vérifications, effacement"
         Write-Host '     [5]  Personnalisé  choisir les tâches une par une'
         Write-Host "     [6]  Mise en service $($count['MiseEnService']) tâches  · PC neuf prêt à livrer (compte, réglages, logiciels)"
+        Write-Host '     [D]  Dépannage par symptôme  (« PC lent », « pas d''Internet », « écran bleu »…)'
         Write-Host ''
         $s1 = if ($dry) { 'OUI' } else { 'non' }
         $s2 = if ($noReboot) { 'non' } else { 'oui' }
@@ -118,6 +119,22 @@ function Show-ConsoleMenu {
                 if ($def -and $packs -contains $def) { $pack = $def }
             }
             'K' { $pack = $packs[([array]::IndexOf($packs, $pack) + 1) % $packs.Count] }
+            'D' {
+                $syms = @(Get-Symptoms)
+                Write-Host ''
+                for ($i = 0; $i -lt $syms.Count; $i++) { Write-Host ("     [{0,2}]  {1}" -f ($i + 1), $syms[$i].Nom) }
+                $c = (Read-Host '   Quel symptôme ? (Entrée = retour)').Trim()
+                $n = 0
+                if ([int]::TryParse($c, [ref]$n) -and $n -ge 1 -and $n -le $syms.Count) {
+                    $s = $syms[$n - 1]
+                    Write-Host ''
+                    Write-Host '   Pistes à garder en tête :' -ForegroundColor Cyan
+                    foreach ($pi in @($s.Pistes)) { Write-Host "     - $pi" -ForegroundColor Gray }
+                    $pk = if ($pack -eq 'Aucun') { '' } else { $pack }
+                    $list = Edit-TaskListForProfile -TaskList (Get-AtelysTasks -Ids @($s.Taches)) -Profile $prof
+                    return @{ Label = (Get-SymptomLabel $s.Nom); Tasks = $list; DryRun = $dry; NoReboot = $noReboot; Profile = $prof; Pack = $pk }
+                }
+            }
             'S' { $dry = -not $dry }
             'R' { $noReboot = -not $noReboot }
             'T' { Start-Process (New-Dashboard) }
@@ -207,12 +224,24 @@ function Confirm-Run {
 function Complete-Atelys {
     param([string]$Technician, [switch]$Interactive)
     $script:Ctx.Technician = $Technician
-    $clientReport = New-ClientReport
+    Add-SymptomFindings
+    Save-FixOutcomes
+    # Mesures « après » si la tâche dédiée n'a pas tourné (pour le comparatif du compte rendu)
+    if (-not $script:Ctx.DryRun -and $script:Ctx.Metrics.ContainsKey('Programmes au démarrage') -and
+        -not $script:Ctx.Metrics['Programmes au démarrage'].ContainsKey('Après')) { Measure-PcState 'Après' }
     $quote = New-Quote
+    $fixes = @(Save-FixProposals)
+    $clientReport = New-ClientReport
     $html = New-AtelysReport -Technician $Technician -Mode $script:Ctx.Mode
     Save-History
-    $attach = @($clientReport)
-    if ($quote -and $script:Ctx.Config.Email.JoindreDevis) { $attach += $quote }
+    # PDF des documents remis au client (plus propre en pièce jointe et à l'archivage)
+    $clientPdf = $null; $quotePdf = $null
+    if (-not $script:Ctx.MaintenanceRun) {
+        $clientPdf = ConvertTo-Pdf -Html $clientReport
+        if ($quote) { $quotePdf = ConvertTo-Pdf -Html $quote }
+    }
+    $attach = @($(if ($clientPdf) { $clientPdf } else { $clientReport }))
+    if ($quote -and $script:Ctx.Config.Email.JoindreDevis) { $attach += $(if ($quotePdf) { $quotePdf } else { $quote }) }
     if (-not $script:Ctx.MaintenanceRun) { Send-ClientEmail -Attachments $attach }   # avant le rapatriement : pièces jointes encore en place
     if ($script:Ctx.Portable) {
         # Reprise depuis la copie locale : on rapatrie les rapports sur la clé, puis le lien pointe vers la clé
@@ -236,8 +265,60 @@ function Complete-Atelys {
     Write-Host '  ===============================================================' -ForegroundColor DarkCyan
     if (-not $Interactive) { return }
     Start-Process $html
+    if ($fixes.Count) { Show-FixesConsole -Proposals $fixes }
+    if ($script:Ctx.Dossier -and -not $script:Ctx.DryRun) {
+        if ((Read-Host "   Prévenir le client que c'est prêt (dossier $($script:Ctx.Dossier), SMS et/ou e-mail) ? (O/N)").Trim().ToUpper() -eq 'O') {
+            $t = Get-Tools -Id 'ate.pret' | Select-Object -First 1
+            $amount = Read-Host '   Montant à régler (Entrée = ne pas l''indiquer)'
+            try { & $t.Action @{ Dossier = $script:Ctx.Dossier; Montant = $amount; Canal = 'SMS et e-mail' } | ForEach-Object { Write-Host "   $_" } }
+            catch { Write-Host "   $($_.Exception.Message)" -ForegroundColor Yellow }
+        }
+    }
     if ($script:Ctx.RebootPending -and -not $script:Ctx.DryRun) {
         $k = (Read-Host '   Un redémarrage est nécessaire. Redémarrer maintenant ? (O/N)').Trim().ToUpper()
         if ($k -eq 'O') { Restart-Computer -Force }
     }
+}
+
+function Show-FixesConsole {
+    <# Après une révision : propose d'appliquer tout de suite les corrections trouvées. #>
+    param([object[]]$Proposals)
+    $act = @($Proposals | Where-Object { $_.Genre -ne 'Conseil' })
+    Write-Host ''
+    Write-Host "   CORRECTIONS PROPOSÉES ($($Proposals.Count))" -ForegroundColor Cyan
+    for ($i = 0; $i -lt $act.Count; $i++) {
+        $p = $act[$i]
+        $tag = @{ Sur = 'sûre'; AValider = 'à valider'; Manuel = 'saisie requise' }[[string]$p.Genre]
+        $col = @{ Sur = 'Green'; AValider = 'Yellow'; Manuel = 'Gray' }[[string]$p.Genre]
+        $memo = if ($p.PSObject.Properties['Memoire'] -and $p.Memoire) { " · $($p.Memoire)" } else { '' }
+        Write-Host ("     [{0,2}]  {1}  ({2}{3})" -f ($i + 1), $p.Nom, $tag, $memo) -ForegroundColor $col
+        Write-Host "           pour : $(@($p.Constats)[0])$(if (@($p.Constats).Count -gt 1) { " (+$(@($p.Constats).Count - 1))" })" -ForegroundColor DarkGray
+    }
+    foreach ($p in @($Proposals | Where-Object Genre -eq 'Conseil')) { Write-Host "     ·    $($p.Nom) — $($p.Explication)" -ForegroundColor DarkGray }
+    if (-not $act.Count) { return }
+    Write-Host ''
+    $k = (Read-Host '   Appliquer ? [T] toutes les sûres, numéros séparés par des virgules, Entrée = rien').Trim().ToUpper()
+    if (-not $k) { return }
+    $ids = @()
+    if ($k -eq 'T') { $ids = @($act | Where-Object Genre -eq 'Sur' | ForEach-Object { $_.Id }) }
+    else {
+        foreach ($n in $k -split '[,; ]+') {
+            $x = 0
+            if ([int]::TryParse($n, [ref]$x) -and $x -ge 1 -and $x -le $act.Count) { $ids += $act[$x - 1].Id }
+        }
+    }
+    if (-not $ids.Count) { return }
+    Start-FixSession -Ids $ids
+}
+
+function Start-FixSession {
+    <# Lance une session de corrections dans une nouvelle fenêtre (nouveau rapport « Corrections »). #>
+    param([string[]]$Ids, [string]$ProgressFile)
+    $exe = Join-Path $PSHOME 'powershell.exe'
+    $a = @('-NoProfile', '-ExecutionPolicy', 'Bypass', '-File', "`"$(Join-Path $script:Ctx.Root 'Atelys.ps1')`"", '-Corriger', ($Ids -join ','),
+           '-SansMiseAJour', '-Technicien', "`"$($script:Ctx.Technician)`"")
+    if ($script:Ctx.Client) { $a += @('-Client', "`"$($script:Ctx.Client)`"") }
+    if ($ProgressFile) { $a += @('-Auto', '-FichierProgression', "`"$ProgressFile`"") }
+    if ($ProgressFile) { return (Start-Process -FilePath $exe -ArgumentList $a -WindowStyle Hidden -PassThru) }
+    Start-Process -FilePath $exe -ArgumentList $a
 }

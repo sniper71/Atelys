@@ -1,48 +1,6 @@
 ﻿# Boîte à outils — atelier : prise en charge, notes, historique, logiciels
 
-Register-Tool -Id 'ate.priseencharge' -Category 'Atelier' -Name 'Fiche de prise en charge' `
-    -Inputs @(
-        @{ Name = 'Client'; Prompt = 'Nom du client'; Default = '' },
-        @{ Name = 'Telephone'; Prompt = 'Téléphone'; Default = '' },
-        @{ Name = 'Materiel'; Prompt = 'Matériel déposé'; Default = '' },
-        @{ Name = 'Probleme'; Prompt = 'Problème décrit par le client'; Default = '' },
-        @{ Name = 'Accessoires'; Prompt = 'Accessoires laissés (chargeur, sacoche…)'; Default = '' },
-        @{ Name = 'Etat'; Prompt = 'État extérieur (rayures, écran…)'; Default = '' },
-        @{ Name = 'Plafond'; Prompt = 'Montant maximum accepté sans nouvel accord (€)'; Default = '' }
-    ) -Description 'Bon de dépôt imprimable en deux exemplaires (atelier et client), avec numéro, date et signatures.' -Action {
-    param($p)
-    $dir = Join-Path (Get-ReportRoot) 'prises-en-charge'
-    New-Item -ItemType Directory -Force -Path $dir | Out-Null
-    $num = 'PEC-' + (Get-Date -Format 'yyyyMMdd-HHmm')
-    $e = { param($t) ConvertTo-HtmlText $t }
-    $shop = $script:Ctx.Config.Atelier
-    $rows = ''
-    foreach ($k in @(@('Client', 'Client'), @('Téléphone', 'Telephone'), @('Matériel', 'Materiel'), @('Problème décrit', 'Probleme'),
-                     @('Accessoires', 'Accessoires'), @('État à la réception', 'Etat'), @('Plafond accepté', 'Plafond'))) {
-        $v = [string]$p[$k[1]]
-        if ($k[1] -eq 'Plafond' -and $v) { $v += ' € TTC' }
-        $rows += "<tr><th>$(& $e $k[0])</th><td>$(& $e $v)</td></tr>"
-    }
-    $one = @"
-<section><div class="h"><div><b>$(& $e ([string]$shop.Nom))</b><br>$(& $e ([string]$shop.Telephone)) $(& $e ([string]$shop.Email))</div>
-<div style="text-align:right"><b>Bon de prise en charge</b><br>N° $num<br>$(Get-Date -Format 'dd/MM/yyyy HH:mm')</div></div>
-<table>$rows</table>
-<p class="s">Le client déclare avoir sauvegardé ses données ou accepte le risque de leur perte lors de l'intervention. Aucun travail dépassant le plafond indiqué ne sera réalisé sans son accord. Le matériel non retiré 3 mois après l'avis de fin de travaux pourra être considéré comme abandonné.</p>
-<div class="sig"><div>Signature du client</div><div>Signature de l'atelier</div></div></section>
-"@
-    $html = @"
-<!DOCTYPE html><html lang="fr"><head><meta charset="utf-8"><title>$num</title><style>
-body{font-family:"Segoe UI",system-ui,sans-serif;color:#1d2433;margin:0;font-size:13px}section{padding:18px 28px;height:48vh;box-sizing:border-box}
-section+section{border-top:2px dashed #98a2b3}.h{display:flex;justify-content:space-between;margin-bottom:10px}
-table{width:100%;border-collapse:collapse}th,td{text-align:left;padding:5px 8px;border-bottom:1px solid #e4e7ec;vertical-align:top}th{width:26%;color:#667085}
-.s{font-size:11px;color:#667085}.sig{display:flex;gap:40px;margin-top:22px}.sig div{flex:1;border-top:1px solid #1d2433;padding-top:4px}
-@media print{section{height:50vh}}</style></head><body>$one$one</body></html>
-"@
-    $file = Join-Path $dir "$num.html"
-    [System.IO.File]::WriteAllText($file, $html, (New-Object System.Text.UTF8Encoding $true))
-    Start-Process $file
-    "Fiche $num créée : $file (Ctrl+P pour imprimer)"
-}
+# La fiche de prise en charge (dossiers, étiquette, chronomètre) est dans 9-Dossiers.ps1
 
 Register-Tool -Id 'ate.note' -Category 'Atelier' -Name 'Ajouter une note sur ce PC' `
     -Inputs @(@{ Name = 'Note'; Prompt = 'Note (elle apparaîtra dans les prochains rapports de ce PC)'; Default = '' }) `

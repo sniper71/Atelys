@@ -1,0 +1,273 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Atelys — tests matériels</title>
+<style>
+*{box-sizing:border-box}
+body{margin:0;font-family:"Segoe UI",system-ui,sans-serif;background:#EEF1F5;color:#1D2433;font-size:14.5px}
+header{background:#0C447C;color:#fff;padding:14px 24px;display:flex;align-items:center;gap:20px;flex-wrap:wrap}
+header h1{font-size:18px;margin:0;font-weight:600}
+nav{display:flex;gap:6px;flex-wrap:wrap}
+nav button{background:transparent;color:#B5D4F4;border:1px solid #185FA5;border-radius:20px;padding:6px 14px;font-size:13.5px;cursor:pointer}
+nav button.on{background:#1D9E75;border-color:#1D9E75;color:#fff}
+nav button .s{display:inline-block;width:8px;height:8px;border-radius:50%;margin-left:6px;background:#185FA5}
+nav button .s.ok{background:#5DCAA5}nav button .s.ko{background:#F09595}
+main{max-width:1100px;margin:22px auto;padding:0 20px}
+.card{background:#fff;border-radius:16px;padding:22px 24px;box-shadow:0 2px 12px rgba(16,24,40,.06)}
+.card h2{margin:0 0 4px;font-size:18px}.hint{color:#667085;margin:0 0 16px}
+.verdict{display:flex;gap:10px;margin-top:18px;align-items:center;flex-wrap:wrap}
+.verdict button,.btn{border:0;border-radius:10px;padding:9px 18px;font-weight:600;font-size:14px;cursor:pointer}
+.okb{background:#1D9E75;color:#fff}.kob{background:#C2362F;color:#fff}.btn{background:#E6F1FB;color:#0C447C}
+.verdict input{flex:1;min-width:200px;border:1px solid #D0D5DD;border-radius:10px;padding:9px 12px;font-size:14px}
+.hidden{display:none}
+/* écran */
+#screen{position:fixed;inset:0;z-index:50;cursor:none}
+#screen .tip{position:absolute;bottom:18px;left:50%;transform:translateX(-50%);background:rgba(0,0,0,.55);color:#fff;padding:6px 14px;border-radius:20px;font-size:13px;cursor:default}
+/* clavier */
+.kb{display:flex;flex-direction:column;gap:5px;user-select:none}
+.row{display:flex;gap:5px}
+.k{height:42px;border-radius:7px;background:#F2F4F7;border:1px solid #D0D5DD;display:flex;align-items:center;justify-content:center;font-size:12.5px;color:#475467;transition:background .1s}
+.k.hit{background:#1D9E75;color:#fff;border-color:#0F6E56}
+.k.now{background:#0C447C;color:#fff}
+.kstat{margin-top:12px;color:#667085}
+/* son */
+.grid3{display:grid;grid-template-columns:repeat(3,1fr);gap:12px}
+.big{padding:18px;border-radius:14px;background:#F5F7FA;border:1px solid #E4E7EC;font-size:15px;font-weight:600;cursor:pointer;text-align:center}
+.big:hover{background:#E6F1FB}
+meter{width:100%;height:26px}
+video{width:100%;max-width:640px;border-radius:12px;background:#000;display:block}
+canvas#draw{width:100%;height:340px;border:1px solid #D0D5DD;border-radius:12px;touch-action:none;background:#fff;display:block}
+table{border-collapse:collapse;width:100%}td,th{padding:9px;border-bottom:1px solid #E4E7EC;text-align:left}
+.st-ok{color:#0F6E56;font-weight:600}.st-ko{color:#B42318;font-weight:600}.st-na{color:#98A2B3}
+</style>
+</head>
+<body>
+<header>
+  <h1>Tests matériels</h1>
+  <nav id="nav"></nav>
+</header>
+<main id="main"></main>
+<div id="screen" class="hidden"><div class="tip">Clic ou espace : couleur suivante · Échap : terminer</div></div>
+
+<script>
+var TESTS = [
+  { id: 'ecran', nom: 'Écran' }, { id: 'clavier', nom: 'Clavier' }, { id: 'son', nom: 'Haut-parleurs' },
+  { id: 'micro', nom: 'Micro' }, { id: 'webcam', nom: 'Webcam' }, { id: 'tactile', nom: 'Souris / pavé / tactile' },
+  { id: 'bilan', nom: 'Bilan' }
+];
+var results = {};   // id -> { r: 'ok'|'ko', note: '' }
+var current = 'ecran';
+var cleanup = null;
+
+function nav() {
+  var n = document.getElementById('nav'); n.innerHTML = '';
+  TESTS.forEach(function (t) {
+    var b = document.createElement('button');
+    b.className = t.id === current ? 'on' : '';
+    var st = results[t.id] ? results[t.id].r : '';
+    b.innerHTML = t.nom + (t.id !== 'bilan' ? '<span class="s ' + st + '"></span>' : '');
+    b.onclick = function () { show(t.id); };
+    n.appendChild(b);
+  });
+}
+function verdict(id) {
+  var r = results[id] || {};
+  return '<div class="verdict"><button class="okb" onclick="mark(\'' + id + '\',\'ok\')">Fonctionne</button>' +
+    '<button class="kob" onclick="mark(\'' + id + '\',\'ko\')">Défaut constaté</button>' +
+    '<input id="note" placeholder="Remarque (ex. : pixel mort en haut à gauche, touche É dure…)" value="' + (r.note || '').replace(/"/g, '&quot;') + '"></div>';
+}
+function mark(id, r) {
+  var note = document.getElementById('note');
+  results[id] = { r: r, note: note ? note.value : '' };
+  var i = TESTS.findIndex(function (t) { return t.id === id; });
+  show(TESTS[Math.min(i + 1, TESTS.length - 1)].id);
+}
+function show(id) {
+  if (cleanup) { try { cleanup(); } catch (e) { } cleanup = null; }
+  current = id; nav();
+  var m = document.getElementById('main');
+  m.innerHTML = '<div class="card">' + PAGES[id]() + '</div>';
+  if (INIT[id]) INIT[id]();
+}
+
+var PAGES = {
+  ecran: function () {
+    return '<h2>Écran</h2><p class="hint">Plein écran en couleurs unies : cherchez les pixels morts (point noir ou coloré), les taches, les fuites de lumière sur fond noir et les bandes sur le dégradé.</p>' +
+      '<button class="btn" onclick="screenTest()">Lancer le test plein écran</button>' + verdict('ecran');
+  },
+  clavier: function () {
+    return '<h2>Clavier</h2><p class="hint">Appuyez sur chaque touche : elle devient verte. Les touches qui ne réagissent pas restent grises. (Les touches Fn, Windows et Impr. écran peuvent ne pas être visibles par le navigateur.)</p>' +
+      '<div class="kb" id="kb"></div><div class="kstat" id="kstat"></div><button class="btn" style="margin-top:10px" onclick="show(\'clavier\')">Recommencer</button>' + verdict('clavier');
+  },
+  son: function () {
+    return '<h2>Haut-parleurs</h2><p class="hint">Montez le volume. Chaque bouton joue un son : vérifiez le côté, l\'absence de grésillement, et que les graves ne saturent pas.</p>' +
+      '<div class="grid3"><div class="big" onclick="tone(-1,440)">◀ Gauche</div><div class="big" onclick="tone(0,440)">Les deux</div><div class="big" onclick="tone(1,440)">Droite ▶</div>' +
+      '<div class="big" onclick="sweep()">Balayage grave → aigu</div><div class="big" onclick="tone(0,80)">Graves (80 Hz)</div><div class="big" onclick="tone(0,8000)">Aigus (8 kHz)</div></div>' + verdict('son');
+  },
+  micro: function () {
+    return '<h2>Micro</h2><p class="hint">Autorisez l\'accès au micro, puis parlez : la jauge doit bouger. « Enregistrer 4 s » rejoue ensuite votre voix.</p>' +
+      '<meter id="lvl" min="0" max="1" value="0"></meter><p id="micinfo" class="hint"></p><button class="btn" onclick="rec()">Enregistrer 4 s et réécouter</button>' + verdict('micro');
+  },
+  webcam: function () {
+    return '<h2>Webcam</h2><p class="hint">Autorisez l\'accès à la caméra : l\'image doit être nette, aux bonnes couleurs, et le voyant de la caméra doit s\'allumer.</p>' +
+      '<video id="vid" autoplay playsinline muted></video><p id="caminfo" class="hint"></p>' + verdict('webcam');
+  },
+  tactile: function () {
+    return '<h2>Souris, pavé tactile, écran tactile</h2><p class="hint">Dessinez dans le cadre (avec plusieurs doigts sur un écran tactile). Testez le clic gauche, le clic droit et la molette : ils s\'affichent ci-dessous.</p>' +
+      '<canvas id="draw" width="1000" height="340"></canvas><p id="ptr" class="hint"></p><button class="btn" onclick="show(\'tactile\')">Effacer</button>' + verdict('tactile');
+  },
+  bilan: function () {
+    var rows = '', ko = 0, done = 0;
+    TESTS.forEach(function (t) {
+      if (t.id === 'bilan') return;
+      var r = results[t.id];
+      var s = r ? (r.r === 'ok' ? '<span class="st-ok">Fonctionne</span>' : '<span class="st-ko">Défaut</span>') : '<span class="st-na">Non testé</span>';
+      if (r) { done++; if (r.r === 'ko') ko++; }
+      rows += '<tr><td>' + t.nom + '</td><td>' + s + '</td><td>' + (r && r.note ? r.note.replace(/</g, '&lt;') : '') + '</td></tr>';
+    });
+    return '<h2>Bilan</h2><p class="hint">' + done + ' test(s) sur 6, ' + ko + ' défaut(s). Copiez ce bilan dans une note du PC ou la fiche de revente.</p>' +
+      '<table><tr><th>Élément</th><th>Résultat</th><th>Remarque</th></tr>' + rows + '</table>' +
+      '<div class="verdict"><button class="btn" onclick="copyResult()">Copier le bilan</button><button class="btn" onclick="saveResult()">Enregistrer (fichier)</button><button class="btn" onclick="window.print()">Imprimer</button></div>';
+  }
+};
+
+var INIT = {
+  clavier: function () {
+    var L = [
+      [['Escape','Échap',1.2],['F1','F1'],['F2','F2'],['F3','F3'],['F4','F4'],['F5','F5'],['F6','F6'],['F7','F7'],['F8','F8'],['F9','F9'],['F10','F10'],['F11','F11'],['F12','F12'],['Delete','Suppr',1.3]],
+      [['Backquote','²'],['Digit1','& 1'],['Digit2','é 2'],['Digit3','" 3'],['Digit4','\' 4'],['Digit5','( 5'],['Digit6','- 6'],['Digit7','è 7'],['Digit8','_ 8'],['Digit9','ç 9'],['Digit0','à 0'],['Minus',') °'],['Equal','= +'],['Backspace','⟵',2]],
+      [['Tab','Tab',1.5],['KeyQ','A'],['KeyW','Z'],['KeyE','E'],['KeyR','R'],['KeyT','T'],['KeyY','Y'],['KeyU','U'],['KeyI','I'],['KeyO','O'],['KeyP','P'],['BracketLeft','^'],['BracketRight','$'],['Enter','Entrée',1.5]],
+      [['CapsLock','Verr. maj',1.8],['KeyA','Q'],['KeyS','S'],['KeyD','D'],['KeyF','F'],['KeyG','G'],['KeyH','H'],['KeyJ','J'],['KeyK','K'],['KeyL','L'],['Semicolon','M'],['Quote','ù'],['Backslash','*'],['_e','',1.2]],
+      [['ShiftLeft','Maj',1.3],['IntlBackslash','<'],['KeyZ','W'],['KeyX','X'],['KeyC','C'],['KeyV','V'],['KeyB','B'],['KeyN','N'],['KeyM',','],['Comma',';'],['Period',':'],['Slash','!'],['ShiftRight','Maj',2.7]],
+      [['ControlLeft','Ctrl',1.4],['MetaLeft','Win',1.2],['AltLeft','Alt',1.2],['Space','Espace',6.2],['AltRight','Alt Gr',1.2],['ContextMenu','Menu',1.1],['ControlRight','Ctrl',1.3],['ArrowLeft','←'],['ArrowUp','↑'],['ArrowDown','↓'],['ArrowRight','→']]
+    ];
+    var kb = document.getElementById('kb'), total = 0, hit = {};
+    L.forEach(function (r) {
+      var row = document.createElement('div'); row.className = 'row';
+      r.forEach(function (k) {
+        var d = document.createElement('div'); d.className = 'k'; d.style.flex = (k[2] || 1);
+        d.textContent = k[1]; if (k[0][0] !== '_') { d.id = 'k-' + k[0]; total++; } else d.style.visibility = 'hidden';
+        row.appendChild(d);
+      });
+      kb.appendChild(row);
+    });
+    var stat = function () { document.getElementById('kstat').textContent = Object.keys(hit).length + ' touche(s) testée(s) sur ' + total + ' affichées.'; };
+    stat();
+    var down = function (e) {
+      if (current !== 'clavier' || (e.target && e.target.id === 'note')) return;
+      e.preventDefault();
+      var d = document.getElementById('k-' + e.code);
+      if (!d) {   // touche hors schéma (pavé numérique…) : on l'ajoute
+        d = document.createElement('div'); d.className = 'k'; d.id = 'k-' + e.code; d.textContent = e.key.length === 1 ? e.key : e.code; d.style.padding = '0 10px';
+        var extra = document.getElementById('kx'); if (!extra) { extra = document.createElement('div'); extra.className = 'row'; extra.id = 'kx'; kb.appendChild(extra); }
+        extra.appendChild(d); total++;
+      }
+      d.classList.add('hit'); d.classList.add('now'); hit[e.code] = 1; stat();
+    };
+    var up = function (e) { var d = document.getElementById('k-' + e.code); if (d) d.classList.remove('now'); };
+    window.addEventListener('keydown', down); window.addEventListener('keyup', up);
+    cleanup = function () { window.removeEventListener('keydown', down); window.removeEventListener('keyup', up); };
+  },
+  micro: function () {
+    var stream = null, ctx = null, raf = 0;
+    navigator.mediaDevices.getUserMedia({ audio: true }).then(function (s) {
+      stream = s; window._micStream = s;
+      document.getElementById('micinfo').textContent = 'Micro : ' + (s.getAudioTracks()[0].label || 'détecté');
+      ctx = new (window.AudioContext || window.webkitAudioContext)();
+      var an = ctx.createAnalyser(); an.fftSize = 1024; ctx.createMediaStreamSource(s).connect(an);
+      var buf = new Float32Array(an.fftSize);
+      var loop = function () { an.getFloatTimeDomainData(buf); var p = 0; for (var i = 0; i < buf.length; i++) p = Math.max(p, Math.abs(buf[i])); var m = document.getElementById('lvl'); if (m) m.value = Math.min(1, p * 2); raf = requestAnimationFrame(loop); };
+      loop();
+    }).catch(function (e) { document.getElementById('micinfo').textContent = 'Micro inaccessible : ' + e.name + ' (aucun micro, accès refusé, ou désactivé dans Paramètres › Confidentialité).'; });
+    cleanup = function () { cancelAnimationFrame(raf); if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); if (ctx) ctx.close(); window._micStream = null; };
+  },
+  webcam: function () {
+    var stream = null;
+    navigator.mediaDevices.getUserMedia({ video: { width: 1280, height: 720 } }).then(function (s) {
+      stream = s; document.getElementById('vid').srcObject = s;
+      var st = s.getVideoTracks()[0].getSettings();
+      document.getElementById('caminfo').textContent = (s.getVideoTracks()[0].label || 'Caméra') + ' — ' + st.width + ' × ' + st.height;
+    }).catch(function (e) { document.getElementById('caminfo').textContent = 'Caméra inaccessible : ' + e.name + ' (absente, cache physique fermé, touche de désactivation, ou accès refusé dans les paramètres).'; });
+    cleanup = function () { if (stream) stream.getTracks().forEach(function (t) { t.stop(); }); };
+  },
+  tactile: function () {
+    var c = document.getElementById('draw'), x = c.getContext('2d'), last = {}, info = { gauche: 0, droit: 0, milieu: 0, molette: 0, doigts: 0 };
+    var colors = ['#0C447C', '#1D9E75', '#C2362F', '#D98A1C', '#534AB7'];
+    var pos = function (e) { var r = c.getBoundingClientRect(); return { x: (e.clientX - r.left) * c.width / r.width, y: (e.clientY - r.top) * c.height / r.height }; };
+    var upd = function () { document.getElementById('ptr').textContent = 'Clic gauche : ' + info.gauche + ' · clic droit : ' + info.droit + ' · clic milieu : ' + info.milieu + ' · molette : ' + info.molette + ' · doigts simultanés (max) : ' + info.doigts; };
+    var active = {};
+    c.addEventListener('pointerdown', function (e) {
+      if (e.button === 0) info.gauche++; else if (e.button === 2) info.droit++; else if (e.button === 1) info.milieu++;
+      active[e.pointerId] = 1; info.doigts = Math.max(info.doigts, Object.keys(active).length);
+      last[e.pointerId] = pos(e); c.setPointerCapture(e.pointerId); upd();
+    });
+    c.addEventListener('pointermove', function (e) {
+      if (!last[e.pointerId]) return; var p = pos(e);
+      x.strokeStyle = colors[e.pointerId % colors.length]; x.lineWidth = 4; x.lineCap = 'round';
+      x.beginPath(); x.moveTo(last[e.pointerId].x, last[e.pointerId].y); x.lineTo(p.x, p.y); x.stroke(); last[e.pointerId] = p;
+    });
+    var end = function (e) { delete last[e.pointerId]; delete active[e.pointerId]; };
+    c.addEventListener('pointerup', end); c.addEventListener('pointercancel', end);
+    c.addEventListener('contextmenu', function (e) { e.preventDefault(); });
+    c.addEventListener('wheel', function (e) { e.preventDefault(); info.molette++; upd(); }, { passive: false });
+    upd();
+  }
+};
+
+// ---- écran plein écran
+function screenTest() {
+  var cols = ['#FFFFFF', '#000000', '#FF0000', '#00FF00', '#0000FF', '#808080', 'linear-gradient(90deg,#000,#fff)', 'linear-gradient(90deg,#f00,#ff0,#0f0,#0ff,#00f,#f0f,#f00)'];
+  var i = 0, s = document.getElementById('screen');
+  var paint = function () { s.style.background = cols[i]; };
+  var next = function () { i++; if (i >= cols.length) stop(); else paint(); };
+  var key = function (e) { if (e.key === 'Escape') stop(); else if (e.key === ' ' || e.key === 'ArrowRight' || e.key === 'Enter') { e.preventDefault(); next(); } };
+  var stop = function () { s.classList.add('hidden'); window.removeEventListener('keydown', key); s.onclick = null; if (document.fullscreenElement) document.exitFullscreen(); };
+  s.classList.remove('hidden'); paint(); s.onclick = next; window.addEventListener('keydown', key);
+  if (s.requestFullscreen) s.requestFullscreen().catch(function () { });
+}
+
+// ---- son
+var actx = null;
+function ac() { if (!actx) actx = new (window.AudioContext || window.webkitAudioContext)(); return actx; }
+function tone(pan, f) {
+  var c = ac(), o = c.createOscillator(), g = c.createGain(), p = c.createStereoPanner ? c.createStereoPanner() : null;
+  o.frequency.value = f; g.gain.setValueAtTime(0.0001, c.currentTime); g.gain.exponentialRampToValueAtTime(0.4, c.currentTime + 0.05); g.gain.exponentialRampToValueAtTime(0.0001, c.currentTime + 1.4);
+  if (p) { p.pan.value = pan; o.connect(g).connect(p).connect(c.destination); } else o.connect(g).connect(c.destination);
+  o.start(); o.stop(c.currentTime + 1.5);
+}
+function sweep() {
+  var c = ac(), o = c.createOscillator(), g = c.createGain();
+  o.frequency.setValueAtTime(40, c.currentTime); o.frequency.exponentialRampToValueAtTime(14000, c.currentTime + 6);
+  g.gain.value = 0.25; o.connect(g).connect(c.destination); o.start(); o.stop(c.currentTime + 6);
+}
+function rec() {
+  var s = window._micStream; if (!s || !window.MediaRecorder) return;
+  var r = new MediaRecorder(s), chunks = [];
+  r.ondataavailable = function (e) { chunks.push(e.data); };
+  r.onstop = function () { var a = new Audio(URL.createObjectURL(new Blob(chunks))); a.play(); document.getElementById('micinfo').textContent += ' — lecture de l\'enregistrement…'; };
+  r.start(); document.getElementById('micinfo').textContent = 'Enregistrement… parlez.';
+  setTimeout(function () { r.stop(); }, 4000);
+}
+
+// ---- bilan
+function resultText() {
+  var lines = ['Tests matériels du ' + new Date().toLocaleString('fr-FR')];
+  TESTS.forEach(function (t) {
+    if (t.id === 'bilan') return; var r = results[t.id];
+    lines.push('- ' + t.nom + ' : ' + (r ? (r.r === 'ok' ? 'fonctionne' : 'DÉFAUT') + (r.note ? ' (' + r.note + ')' : '') : 'non testé'));
+  });
+  return lines.join('\n');
+}
+function copyResult() { navigator.clipboard.writeText(resultText()).then(function () { alertless('Bilan copié.'); }); }
+function saveResult() {
+  var a = document.createElement('a'); a.href = URL.createObjectURL(new Blob([resultText()], { type: 'text/plain;charset=utf-8' }));
+  a.download = 'tests-materiels-' + new Date().toISOString().slice(0, 10) + '.txt'; a.click();
+}
+function alertless(t) { var h = document.querySelector('.card .hint'); if (h) h.textContent = t; }
+
+show('ecran');
+</script>
+</body>
+</html>
