@@ -42,3 +42,5 @@ xdg-utils
 firmware-linux-free
 firmware-misc-nonfree
 firmware-amd-graphics
+gdisk
+parted

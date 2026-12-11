@@ -18,6 +18,7 @@ from .disks import (Diagnosis, Disk, Partition, destination_is_on, diagnose, fre
 from . import rescue as rsc
 from .engines import PhotoRecJob, open_testdisk, photorec_path, testdisk_path
 from .imager import Imager, Progress, RawSource
+from .cloner import CloneError, check_clone, clone_targets, finalize_clone, start_clone
 from .results import CATEGORY_ORDER, FoundFile, restore, scan_results, summarize
 
 SCENARIOS = {
@@ -30,6 +31,9 @@ SCENARIOS = {
                   "Windows demande de formater, lecteur « RAW », partition disparue."),
     "failing": ("Mon disque est en train de lâcher",
                 "Bruits, lenteurs extrêmes, erreurs de lecture, copie qui bloque."),
+    "clone": ("Remplacer le disque par un SSD (clonage)",
+              "Copie tout le disque (Windows, logiciels, fichiers) vers un nouveau disque "
+              "de taille égale ou supérieure. Le PC redémarre ensuite comme avant, en plus rapide."),
 }
 COLORS = {"ok": "#1e7b34", "attention": "#b26a00", "danger": "#b3261e"}
 FONT = "Segoe UI" if sys.platform == "win32" else "DejaVu Sans"
@@ -173,6 +177,7 @@ class App(tk.Tk):
         ttk.Button(actions, text="↻ Actualiser la liste", command=lambda: self._load_disks(tree)).pack(side="left")
         self.next_btn = self.footer(back=self.show_home, next_text="Continuer →",
                                     next_cmd=self.show_rescue_sources if self.scenario == "rescue"
+                                    else self.show_clone_target if self.scenario == "clone"
                                     else self.show_destination)
         self.next_btn.state(["disabled"])
         tree.bind("<<TreeviewSelect>>", lambda e: self._on_disk_selected(tree))
@@ -212,7 +217,7 @@ class App(tk.Tk):
                           text="Ce disque montre des signes de panne. Une copie fichier par fichier peut l'achever. "
                                "Si c'est possible, revenez en arrière et choisissez « Mon disque est en train de "
                                "lâcher » pour en faire d'abord une copie complète.").pack(anchor="w", pady=(8, 0))
-        elif self.diag.suggested != self.scenario:
+        elif self.scenario != "clone" and self.diag.suggested != self.scenario:
             ttk.Label(self.diag_frame, foreground="#555", wraplength=820, justify="left",
                       text=f"Conseil : d'après l'analyse, la situation ressemble plutôt à "
                            f"« {SCENARIOS[self.diag.suggested][0]} ». La démarche reste sûre dans tous les cas."
@@ -376,6 +381,106 @@ class App(tk.Tk):
             self.carver.stop()
         self.busy = False
 
+    # ---------------------------------------------------------------- clonage
+    def show_clone_target(self):
+        self.clear()
+        self.header("Vers quel nouveau disque ?",
+                    f"Source : {self.disk.label}. Le nouveau disque doit être au moins aussi grand "
+                    "(branché en USB avec un adaptateur, ou à la place du lecteur DVD).",
+                    step="Étape 2 sur 3")
+        self.banner(self.container, "TOUT le contenu du nouveau disque sera effacé et remplacé par la copie.",
+                    COLORS["danger"])
+        cols = ("disque", "taille")
+        tree = ttk.Treeview(self.container, columns=cols, show="headings", height=6, selectmode="browse")
+        for c, t, w in zip(cols, ("Nouveau disque", "Taille"), (520, 140)):
+            tree.heading(c, text=t)
+            tree.column(c, width=w, anchor="w")
+        tree.pack(fill="x")
+        targets = clone_targets(self.disk, self.disks)
+        for d in targets:
+            tree.insert("", "end", iid=str(d.number), values=(f"Disque {d.number} · {d.name}", human_size(d.size)))
+        if not targets:
+            ttk.Label(self.container, foreground=COLORS["danger"], wraplength=820, justify="left",
+                      text="Aucun disque assez grand n'est branché. Branchez le nouveau disque, revenez en arrière "
+                           "et actualisez la liste. Un disque plus petit que l'ancien ne peut pas recevoir un clone complet."
+                      ).pack(anchor="w", pady=8)
+        ttk.Label(self.container, text="Pour confirmer, tapez EFFACER :").pack(anchor="w", pady=(14, 2))
+        self.clone_confirm = tk.StringVar(value="")
+        ttk.Entry(self.container, textvariable=self.clone_confirm, width=20).pack(anchor="w")
+        btn = self.footer(back=self.show_disks, next_text="Cloner →", next_cmd=lambda: self.start_clone(tree))
+        btn.state(["disabled"])
+
+        def refresh(*_):
+            ok = bool(tree.selection()) and self.clone_confirm.get().strip().upper() == "EFFACER"
+            btn.state(["!disabled"] if ok else ["disabled"])
+        tree.bind("<<TreeviewSelect>>", refresh)
+        self.clone_confirm.trace_add("write", refresh)
+
+    def start_clone(self, tree):
+        sel = tree.selection()
+        if not sel:
+            return
+        self.clone_target = next(d for d in self.disks if str(d.number) == sel[0])
+        try:
+            check_clone(self.disk, self.clone_target)
+        except CloneError as exc:
+            messagebox.showerror(APP_NAME, str(exc))
+            return
+        self.clear()
+        self.header("Clonage en cours", "Ne débranchez pas les disques et n'éteignez pas l'ordinateur.", step="Étape 3 sur 3")
+        self.phase_lbl = ttk.Label(self.container, text="", style="H2.TLabel")
+        self.phase_lbl.pack(anchor="w")
+        self.bar = ttk.Progressbar(self.container, maximum=1000, length=820)
+        self.bar.pack(fill="x", pady=8)
+        self.stat_lbl = ttk.Label(self.container, text="", wraplength=820, justify="left")
+        self.stat_lbl.pack(anchor="w")
+        bar = ttk.Frame(self.container)
+        bar.pack(side="bottom", fill="x")
+        self.stop_btn = ttk.Button(bar, text="Arrêter", command=self.stop_work)
+        self.stop_btn.pack(side="left")
+        self.busy = True
+        threading.Thread(target=self._run_clone, daemon=True).start()
+
+    def _run_clone(self):
+        self.imager = None
+        try:
+            self.imager = start_clone(self.disk, self.clone_target, on_progress=lambda p: self.events.put(("img", p)))
+            m = self.imager.run()
+            notes = [] if self.imager.cancel.is_set() else finalize_clone(self.clone_target.device_path,
+                                                                           self.disk.partition_style)
+            self.events.put(("clone_done", (self.imager.cancel.is_set(), m.total("-"), notes)))
+        except PermissionError:
+            self.events.put(("error", "Accès refusé aux disques. Relancez Atelys Secours en tant qu'administrateur."))
+        except Exception as exc:  # noqa: BLE001
+            self.events.put(("error", f"Erreur pendant le clonage : {exc}"))
+        finally:
+            try:
+                if self.imager:
+                    self.imager.src.close()
+            except Exception:  # noqa: BLE001
+                pass
+
+    def _show_clone_done(self, data):
+        cancelled, bad, notes = data
+        self.busy = False
+        self.stop_btn.state(["disabled"])
+        if cancelled:
+            self.phase_lbl.configure(text="Clonage interrompu : le nouveau disque n'est PAS utilisable en l'état.")
+            return
+        self.bar.configure(value=1000)
+        self.phase_lbl.configure(text="Clonage terminé.")
+        txt = ""
+        if bad:
+            txt += (f"Attention : {human_size(bad)} illisibles sur l'ancien disque ont été laissés vides. "
+                    "Lancez une vérification (Atelys › SFC + DISM, CHKDSK) après le démarrage.\n\n")
+        txt += "\n".join(notes)
+        txt += ("\n\nÉtapes suivantes :\n"
+                "1. Éteignez et mettez le nouveau disque à la place de l'ancien (gardez l'ancien quelques jours).\n"
+                "2. Démarrez Windows normalement.\n"
+                "3. Si le nouveau disque est plus grand : Atelys › Boîte à outils › « Agrandir C: après un clonage ».\n"
+                "4. Lancez une révision Atelys : le compte rendu montrera le gain de vitesse.")
+        self.stat_lbl.configure(text=txt)
+
     def _pump(self):
         try:
             while True:
@@ -392,6 +497,8 @@ class App(tk.Tk):
                             self.stat_lbl.configure(text=f"Copie terminée. {human_size(bad)} illisibles "
                                                          "(zones abîmées, laissées vides dans la copie).")
                         self._start_carving(self.image_path)
+                elif kind == "clone_done":
+                    self._show_clone_done(data)
                 elif kind == "error":
                     self.busy = False
                     messagebox.showerror(APP_NAME, data)

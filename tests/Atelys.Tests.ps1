@@ -9,6 +9,10 @@ BeforeAll {
     . (Join-Path $Root 'lib\Extras.ps1')
     . (Join-Path $Root 'lib\Toolbox.ps1')
     . (Join-Path $Root 'lib\Portable.ps1')
+    . (Join-Path $Root 'lib\Atelier.ps1')
+    . (Join-Path $Root 'lib\Langue.ps1')
+    . (Join-Path $Root 'lib\Licence.ps1')
+    . (Join-Path $Root 'lib\Correctifs.ps1')
     Initialize-Atelys -Root $Root
     foreach ($f in Get-StageFiles) { . $f }
     foreach ($f in Get-ToolFiles) { . $f }
@@ -157,7 +161,7 @@ Describe 'Documents produits' {
         Add-Finding -Severity Critique -Title 'Disque en mauvaise santé : TEST.'
         $p = New-ClientReport
         $t = Get-Content $p -Raw -Encoding UTF8
-        $t | Should -Match 'besoin d.une intervention'
+        $t | Should -Match 'besoin d.une attention'
         $t | Should -Match 'M\. Dupont'
     }
     It 'ne montre jamais au client les conseils destinés au technicien' {
@@ -168,6 +172,18 @@ Describe 'Documents produits' {
         $t | Should -Not -Match 'Demandez au client'
         $t | Should -Not -Match 'WMI'
         $t | Should -Match '1 autre\(s\) point'
+    }
+    It 'affiche l''état de santé et ce qui a été fait' {
+        $script:Ctx.Snapshot = [ordered]@{ 'Santé batterie (%)' = 55; 'Écrans bleus (30 j)' = 0 }
+        $script:Ctx.Inventory['Windows'] = 'Microsoft Windows 11 Famille 24H2 (build 26100.1)'
+        [void]$script:Ctx.Results.Add([pscustomobject]@{ Id = 'clean.temp'; Status = 'OK' })
+        $script:Ctx.BytesFreed = 3GB
+        $t = Get-Content (New-ClientReport) -Raw -Encoding UTF8
+        $t | Should -Match 'Batterie'
+        $t | Should -Match 'À remplacer'
+        $t | Should -Match 'Windows 11 24H2'
+        $t | Should -Match 'Fichiers temporaires et caches inutiles supprimés'
+        $t | Should -Match 'Aucun plantage'
     }
     It 'compare avec la révision précédente du même PC' {
         $script:Ctx.SessionId = 'S1'; $script:Ctx.Snapshot = [ordered]@{ 'Santé batterie (%)' = 80 }
@@ -247,6 +263,220 @@ Describe 'Diagnostic et gestion' {
         New-AtelysReport -Technician 'Pester' -Mode 'Rapide' | Out-Null
         $d = New-Dashboard -ReportRoot $script:Ctx.ReportRoot
         Get-Content $d -Raw -Encoding UTF8 | Should -Match 'Batterie à 60'
+    }
+}
+
+Describe 'Dossiers, symptômes, langue et licence' {
+    BeforeEach {
+        $script:Ctx.ReportRoot = Join-Path $TestDrive ('root' + [guid]::NewGuid().ToString('N'))
+        $script:Ctx.ReportDir = Join-Path $script:Ctx.ReportRoot 'PC_test'
+        New-Item -ItemType Directory -Force -Path $script:Ctx.ReportDir | Out-Null
+        $script:Ctx.Findings.Clear(); $script:Ctx.Results.Clear()
+        $script:Ctx.Config.Langue = 'fr'
+        Mock Start-Process { }
+    }
+    It 'ouvre un dossier de prise en charge et son étiquette' {
+        $t = Get-Tools -Id 'ate.priseencharge'
+        & $t[0].Action @{ Client = 'Mme Martin'; Telephone = '06 12 34 56 78'; Materiel = 'HP 15'; Chrono = 'oui' } | Out-Null
+        $d = Get-Dossier 'Martin'
+        $d.Client | Should -Be 'Mme Martin'
+        Test-DossierChronoRunning $d | Should -BeTrue
+        $html = Get-ChildItem (Join-Path $script:Ctx.ReportRoot 'prises-en-charge') -Filter 'etiquette-*.html'
+        Get-Content $html.FullName -Raw -Encoding UTF8 | Should -Match 'data-qr='
+    }
+    It 'compte le temps passé et le facture au taux horaire' {
+        $d = [pscustomobject]@{ Numero = 'PEC-20260101-120000'; Date = '2026-01-01T12:00:00'; Client = 'M. Temps'; Telephone = ''; Email = ''
+            Materiel = 'PC'; Statut = 'Reçu'; Chrono = @([pscustomobject]@{ Debut = '2026-01-01T12:00:00'; Fin = '2026-01-01T12:50:00' }); Historique = @() }
+        [void](Save-Dossier $d)
+        Get-DossierMinutes (Get-Dossier 'PEC-20260101-120000') | Should -Be 50
+        $script:Ctx.Config.Devis.TauxHoraire = 60
+        $script:Ctx.Config.Entreprise.RaisonSociale = 'Atelier Test'; $script:Ctx.Config.Entreprise.SIRET = '1'
+        $t = Get-Tools -Id 'ges.facture'
+        & $t[0].Action @{ Dossier = 'aucun'; Paiement = 'carte'; Libelle = ''; Prix = ''; PriseEnCharge = 'M. Temps' } | Out-Null
+        $f = Get-ChildItem (Join-Path $script:Ctx.ReportRoot 'factures') -Filter 'F-*.html' | Select-Object -First 1
+        Get-Content $f.FullName -Raw -Encoding UTF8 | Should -Match '1 h 00'
+    }
+    It 'met les numéros au format international' {
+        ConvertTo-InternationalNumber '06 12 34 56 78' | Should -Be '33612345678'
+        ConvertTo-InternationalNumber '+32 470 12 34 56' | Should -Be '32470123456'
+    }
+    It 'n''utilise que des tâches et outils existants dans les symptômes' {
+        foreach ($s in Get-Symptoms) {
+            foreach ($id in $s.Taches) { (Get-AtelysTasks -Ids $id).Count | Should -Be 1 -Because "$($s.Nom) : $id" }
+            foreach ($id in $s.Outils) { (Get-Tools -Id $id).Count | Should -Be 1 -Because "$($s.Nom) : $id" }
+        }
+    }
+    It 'traduit en anglais, y compris les phrases avec des chiffres' {
+        $script:Ctx.Config.Langue = 'en'
+        L 'Usé à 72 %' | Should -Be '72 % worn'
+        L 'Votre ordinateur est en bonne santé' | Should -Be 'Your computer is in good health'
+        L 'Texte absent du dictionnaire' | Should -Be 'Texte absent du dictionnaire'
+        $script:Ctx.Config.Langue = 'fr'
+        L 'Usé à 72 %' | Should -Be 'Usé à 72 %'
+    }
+    It 'produit un compte rendu client en anglais avec le QR d''avis' {
+        $script:Ctx.Config.Langue = 'en'
+        $script:Ctx.Config.Atelier | Add-Member LienAvis 'https://g.page/r/test/review' -Force
+        $t = Get-Content (New-ClientReport) -Raw -Encoding UTF8
+        $t | Should -Match 'Service report'
+        $t | Should -Match 'data-qr="https://g.page/r/test/review"'
+        $t | Should -Match 'AtelysQR'
+        $script:Ctx.Config.Langue = 'fr'
+    }
+    It 'traduit le XAML sans le casser' {
+        . (Join-Path (Split-Path $PSScriptRoot -Parent) 'lib\Gui.ps1')
+        $script:Ctx.Config.Langue = 'en'
+        $x = Convert-XamlLanguage $script:GuiXaml
+        { [xml]$x } | Should -Not -Throw
+        $x | Should -Match 'Customer report'
+        $script:Ctx.Config.Langue = 'fr'
+    }
+    It 'reste en usage libre sans clé publique, et refuse une clé fausse' {
+        (Get-AtelysLicence).Mode | Should -BeIn @('Libre', 'Évaluation', 'Valide', 'Expirée')
+        Test-LicenceKey 'abc.def' | Should -BeNullOrEmpty
+    }
+}
+
+Describe 'Corrections proposées' {
+    BeforeEach {
+        $script:Ctx.Findings.Clear(); $script:Ctx.Results.Clear()
+        $script:Ctx.ReportRoot = Join-Path $TestDrive ('root' + [guid]::NewGuid().ToString('N'))
+        $script:Ctx.ReportDir = Join-Path $script:Ctx.ReportRoot 'PC_test'
+        New-Item -ItemType Directory -Force -Path $script:Ctx.ReportDir | Out-Null
+    }
+    It 'n''utilise que des tâches et outils existants' {
+        foreach ($fx in Get-FixCatalogue) {
+            foreach ($a in @($fx.Actions) | ForEach-Object { ConvertFrom-FixAction $_ }) {
+                if ($a.Type -eq 'tache') { @(Get-AtelysTasks -Ids $a.Id).Count | Should -Be 1 -Because "$($fx.Id) : $($a.Id)" }
+                else { @(Get-Tools -Id $a.Id).Count | Should -Be 1 -Because "$($fx.Id) : $($a.Id)" }
+            }
+        }
+    }
+    It 'lit les paramètres d''une action' {
+        $a = ConvertFrom-FixAction 'outil:net.dns?Choix=cloudflare'
+        $a.Type | Should -Be 'outil'; $a.Id | Should -Be 'net.dns'; $a.Params['Choix'] | Should -Be 'cloudflare'
+    }
+    It 'propose les bonnes corrections et les classe' {
+        Add-Finding -Severity Attention -Title 'Pare-feu désactivé (profil Public).'
+        Add-Finding -Severity Attention -Title 'Un proxy système (WinHTTP) est configuré.'
+        Add-Finding -Severity Attention -Title 'Batterie à 55 % de sa capacité d''origine.'
+        Add-Finding -Severity Attention -Title 'Aucune sauvegarde automatique des documents.'
+        $p = @(Get-FixProposals)
+        ($p | Where-Object Id -eq 'fix.protections').Genre | Should -Be 'Sur'
+        ($p | Where-Object Id -eq 'fix.proxy').Genre | Should -Be 'Sur'
+        ($p | Where-Object Id -eq 'conseil.batterie').Genre | Should -Be 'Conseil'
+        ($p | Where-Object Id -eq 'fix.sauvegarde').Genre | Should -Be 'Manuel'
+    }
+    It 'enregistre les propositions et les met dans le rapport' {
+        Add-Finding -Severity Attention -Title 'Le PC est en mode « Économie d''énergie ».'
+        @(Save-FixProposals).Count | Should -Be 1
+        @(Read-FixProposals $script:Ctx.ReportDir)[0].Id | Should -Be 'fix.alimentation'
+        Get-Content (New-AtelysReport -Technician 'Pester' -Mode 'Rapide') -Raw -Encoding UTF8 | Should -Match '-Corriger fix.alimentation'
+    }
+    It 'prépare un plan sans doublon' {
+        $plan = Get-FixPlan -Ids @('fix.sfc', 'fix.windowsupdate', 'fix.proxy', 'fix.proxy')
+        @($plan.Tasks | ForEach-Object Id) | Should -Contain 'repair.sfc'
+        @($plan.Tools).Count | Should -Be 1
+    }
+}
+
+Describe 'Performances' {
+    BeforeEach {
+        $script:Ctx.Findings.Clear(); $script:Ctx.Results.Clear(); $script:Ctx.Metrics.Clear()
+        $script:Ctx.ReportRoot = Join-Path $TestDrive ('root' + [guid]::NewGuid().ToString('N'))
+        $script:Ctx.ReportDir = Join-Path $script:Ctx.ReportRoot 'PC_test'
+        New-Item -ItemType Directory -Force -Path $script:Ctx.ReportDir | Out-Null
+        $script:Ctx.Config.Langue = 'fr'; $script:Ctx.DryRun = $false
+    }
+    It 'garde les bancs d''essai dans l''historique du PC' {
+        Save-Benchmark -Scores ([ordered]@{ 'Score disque' = 5.9 }) -Label 'avant réparation'
+        @(Get-Content (Get-BenchPath) -Raw | ConvertFrom-Json)[0].Scores.'Score disque' | Should -Be 5.9
+    }
+    It 'montre le gain dans le compte rendu client' {
+        foreach ($k in 'Score processeur', 'Score mémoire', 'Score disque', 'Score graphique') { Set-Metric $k 'Avant' 5.8 }
+        $script:Ctx.Snapshot = [ordered]@{ 'Score processeur' = 7.2; 'Score mémoire' = 7.4; 'Score disque' = 8.2; 'Score graphique' = 5.9 }
+        $t = Get-Content (New-ClientReport) -Raw -Encoding UTF8
+        $t | Should -Match 'Performances de votre ordinateur'
+        $t | Should -Match 'Disque : 41 % plus rapide'
+    }
+    It 'montre les temps ressentis quand ils s''améliorent nettement' {
+        Set-Metric 'Ouverture du navigateur (s)' 'Avant' 4.2; Set-Metric 'Ouverture du navigateur (s)' 'Après' 1.8
+        Set-Metric 'Accès aux fichiers (s)' 'Avant' 1.0; Set-Metric 'Accès aux fichiers (s)' 'Après' 0.97
+        $t = Get-Content (New-ClientReport) -Raw -Encoding UTF8
+        $t | Should -Match '2,3 fois plus rapide'
+        $t | Should -Not -Match 'Accès aux fichiers'
+    }
+    It 'mesure le ressenti sans erreur' -Tag 'Integration' {
+        $r = Measure-Responsiveness
+        $r['Lancement d''un programme (s)'] | Should -BeGreaterThan 0
+        $r['Accès aux fichiers (s)'] | Should -BeGreaterThan 0
+    }
+}
+
+Describe 'Atelier 2.6' {
+    BeforeEach {
+        $script:Ctx.Findings.Clear(); $script:Ctx.Results.Clear(); $script:Ctx.Metrics.Clear()
+        $script:Ctx.ReportRoot = Join-Path $TestDrive ('root' + [guid]::NewGuid().ToString('N'))
+        $script:Ctx.ReportDir = Join-Path $script:Ctx.ReportRoot 'PC_test'
+        New-Item -ItemType Directory -Force -Path $script:Ctx.ReportDir | Out-Null
+        $script:Ctx.DryRun = $false; $script:Ctx.FixIds = @(); $script:Ctx.Config.Langue = 'fr'
+    }
+    It 'retrouve le dossier rattaché à ce PC et le passe en cours' {
+        $d = [pscustomobject]@{ Numero = 'PEC-20260301-100000'; Date = '2026-03-01T10:00:00'; Client = 'M. Lien'; Telephone = ''; Email = ''
+            Materiel = ''; Statut = 'Reçu'; Chrono = @(); Historique = @() }
+        [void](Save-Dossier $d)
+        Find-DossierForPc | Should -BeNullOrEmpty
+        Connect-DossierToPc (Get-Dossier 'M. Lien')
+        $f = Find-DossierForPc
+        $f.Client | Should -Be 'M. Lien'
+        $f.Statut | Should -Be 'En cours'
+        @($f.Rapports) | Should -Contain 'PC_test'
+    }
+    It 'vérifie les corrections et tient la mémoire de l''atelier' {
+        $script:Ctx.FixIds = @('fix.proxy', 'fix.alimentation')
+        Add-Finding -Severity Attention -Title 'Un proxy système (WinHTTP) est configuré.'
+        Save-FixOutcomes
+        $m = Get-FixMemory
+        $m.'fix.proxy'.Reussites | Should -Be 0
+        $m.'fix.alimentation'.Reussites | Should -Be 1
+        Get-FixMemoryText 'fix.alimentation' | Should -Match '1 fois sur 1'
+        @($script:Ctx.Findings | Where-Object Title -like 'Correction sans effet*').Count | Should -Be 1
+    }
+    It 'relance les contrôles après les corrections' {
+        $plan = Get-FixPlan -Ids @('fix.espace')
+        @($plan.Controls | ForEach-Object Id) | Should -Contain 'prep.disques'
+        @($plan.Tasks | ForEach-Object Id) | Should -Not -Contain 'prep.disques'
+    }
+    It 'prépare les relances d''avis et de révision' {
+        $script:Ctx.Config.Atelier | Add-Member LienAvis 'https://exemple/avis' -Force
+        $back = (Get-Date).AddDays(-5).ToString('s'); $old = (Get-Date).AddDays(-370).ToString('s')
+        foreach ($x in @(@('PEC-1', 'Avis A', $back), @('PEC-2', 'Revision B', $old))) {
+            [void](Save-Dossier ([pscustomobject]@{ Numero = $x[0]; Date = $x[2]; Client = $x[1]; Telephone = '0601020304'; Email = ''; Materiel = 'PC'
+                Statut = 'Rendu'; Chrono = @(); Historique = @([pscustomobject]@{ Date = $x[2]; Statut = 'Rendu' }) }))
+        }
+        $f = @(Get-FollowUps)
+        ($f | Where-Object Type -eq 'Avis').Client | Should -Be 'Avis A'
+        ($f | Where-Object Type -eq 'Revision').Client | Should -Be 'Revision B'
+    }
+    It 'produit la page de statistiques' {
+        $f = New-WorkshopStats
+        Get-Content $f -Raw -Encoding UTF8 | Should -Match 'Statistiques de l.atelier'
+    }
+    It 'publie l''avancement pour la vue de l''atelier' {
+        $dir = Join-Path $TestDrive 'partage'
+        $script:Ctx.Config.Atelier | Add-Member DossierPartage $dir -Force
+        $script:LiveState = $null
+        Publish-LiveStatus @{ t = 'task'; name = 'Inventaire du PC'; stage = 'Préparation'; index = 1; total = 10 }
+        Publish-LiveStatus @{ t = 'done'; report = 'x' }
+        (@(Get-LiveStatuses)[0]).Etat | Should -Be 'Terminé'
+        $script:Ctx.Config.Atelier.DossierPartage = ''
+    }
+    It 'anonymise le rapport avant l''envoi à l''IA' {
+        $script:Ctx.Client = 'Martine Dupuis'
+        $t = ConvertTo-AnonymousText "Client Martine Dupuis, PC $env:COMPUTERNAME, mail m.d@orange.fr"
+        $t | Should -Not -Match 'Dupuis'
+        $t | Should -Not -Match 'orange\.fr'
+        $script:Ctx.Client = ''
     }
 }
 
